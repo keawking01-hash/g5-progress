@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G5 Structure 3D</title>
+<style>
+  :root { --bg:#eef1f5; --panel:#ffffff; --ink:#1d2330; --mute:#667085; --line:#d9dee7; --accent:#0b6bcb; --done:#2e9d5b; }
+  * { box-sizing:border-box; }
+  html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:13px/1.4 "Segoe UI", Tahoma, "Leelawadee UI", sans-serif; overflow:hidden; }
+  #view { position:fixed; inset:0 0 0 320px; }
+  #panel { position:fixed; left:0; top:0; bottom:0; width:320px; background:var(--panel); border-right:1px solid var(--line); overflow-y:auto; padding:14px 14px 24px; }
+  h1 { font-size:16px; margin:0 0 2px; }
+  .sub { color:var(--mute); font-size:12px; margin-bottom:10px; }
+  h2 { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); margin:16px 0 6px; }
+  .bar { height:10px; border-radius:5px; background:#e4e7ec; overflow:hidden; }
+  .bar > i { display:block; height:100%; background:var(--done); }
+  .kpi { display:flex; justify-content:space-between; margin:6px 0 2px; font-weight:600; }
+  .seg { display:flex; flex-wrap:wrap; gap:4px; }
+  .seg button, .btn { border:1px solid var(--line); background:#f8f9fb; color:var(--ink); padding:5px 9px; border-radius:6px; cursor:pointer; font:inherit; }
+  .seg button.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  .btn:hover, .seg button:hover { border-color:var(--accent); }
+  .cat { display:grid; grid-template-columns:16px 14px 1fr auto; gap:6px; align-items:center; padding:3px 2px; border-radius:4px; cursor:pointer; }
+  .cat:hover { background:#f2f4f7; }
+  .sw { width:14px; height:14px; border-radius:3px; }
+  .cnt { color:var(--mute); font-variant-numeric:tabular-nums; font-size:12px; }
+  label.chk { display:flex; gap:6px; align-items:center; padding:2px 0; cursor:pointer; }
+  #info { position:fixed; right:12px; top:12px; width:300px; background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:10px 12px; box-shadow:0 4px 16px rgba(0,0,0,.08); display:none; }
+  #info table { width:100%; border-collapse:collapse; }
+  #info td { padding:3px 0; vertical-align:top; border-bottom:1px solid #f0f2f5; }
+  #info td:first-child { color:var(--mute); width:95px; }
+  .tag { display:inline-block; padding:1px 8px; border-radius:10px; font-weight:600; }
+  .tag.ok { background:#dcfce7; color:#166534; } .tag.no { background:#fef3c7; color:#92400e; }
+  #tip { position:fixed; pointer-events:none; background:rgba(20,24,33,.9); color:#fff; padding:3px 7px; border-radius:4px; font-size:12px; display:none; white-space:nowrap; }
+  .zlabel { position:fixed; pointer-events:none; background:rgba(255,255,255,.85); border:1px solid var(--line); padding:2px 8px; border-radius:10px; font-weight:600; font-size:12px; transform:translate(-50%,-50%); white-space:nowrap; }
+  #legend { position:fixed; left:332px; bottom:12px; background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:8px; padding:6px 10px; font-size:12px; }
+  #legend span { display:inline-flex; align-items:center; gap:5px; margin-right:12px; }
+  #err { position:fixed; inset:0; display:none; align-items:center; justify-content:center; background:var(--bg); font-size:15px; padding:40px; text-align:center; }
+  .row { display:flex; gap:6px; flex-wrap:wrap; }
+  .small { font-size:11px; color:var(--mute); }
+</style>
+<script src="three.min.js"></script>
+<script src="OrbitControls.js"></script>
+<script src="g5_model.js"></script>
+<script src="g5_status.js"></script>
+</head>
+<body>
+<div id="panel">
+  <h1>ประตูตรวจสอบ 5 – โครงสร้าง 3D</h1>
+  <div class="sub">Check Gate No.5 · รูปทรงจาก gate 5.rvt · สถานะจาก Excel<br><span id="upd"></span></div>
+
+  <div class="kpi"><span>ความก้าวหน้า (ชิ้น)</span><span id="kCount"></span></div>
+  <div class="bar"><i id="bCount"></i></div>
+  <div class="kpi"><span>ตามปริมาตรคอนกรีต</span><span id="kVol"></span></div>
+  <div class="bar"><i id="bVol"></i></div>
+  <div class="small" id="kZone" style="margin-top:6px"></div>
+
+  <h2>โซน</h2>
+  <div class="seg" id="zones"></div>
+
+  <h2>สถานะที่แสดง</h2>
+  <div class="seg" id="smode">
+    <button data-m="all" class="on">ทั้งหมด</button><button data-m="done">เฉพาะเสร็จ</button><button data-m="todo">เฉพาะยังไม่เสร็จ</button>
+  </div>
+  <h2>สี</h2>
+  <div class="seg" id="cmode">
+    <button data-m="status" class="on">ตามสถานะ</button><button data-m="cat">ตามหมวด</button>
+  </div>
+
+  <h2>หมวดโครงสร้าง (คลิกเพื่อแสดง/ซ่อน)</h2>
+  <div id="cats"></div>
+  <div class="row" style="margin-top:6px"><button class="btn" id="allOn">แสดงทุกหมวด</button><button class="btn" id="allOff">ซ่อนทุกหมวด</button></div>
+
+  <h2>ชั้นข้อมูลประกอบ</h2>
+  <label class="chk"><input type="checkbox" id="lSteel" checked> โครงเหล็ก / ท่อ / แป</label>
+  <label class="chk"><input type="checkbox" id="lRoof"> หลังคาเมทัลชีท</label>
+  <label class="chk"><input type="checkbox" id="lWall"> ผนังก่อ</label>
+  <label class="chk"><input type="checkbox" id="lEdge" checked> เส้นขอบชิ้นส่วน</label>
+
+  <h2>มุมมอง</h2>
+  <div class="row">
+    <button class="btn" data-v="iso">ไอโซ</button><button class="btn" data-v="iso2">ไอโซด้านหลัง</button>
+    <button class="btn" data-v="top">มุมบน</button><button class="btn" data-v="front">ด้านหน้า</button><button class="btn" data-v="fit">พอดีจอ</button>
+  </div>
+  <h2>เครื่องมือ</h2>
+  <div class="row"><button class="btn" id="reload">โหลดสถานะใหม่</button><button class="btn" id="shot">บันทึกภาพ PNG</button></div>
+  <label class="chk" style="margin-top:6px"><input type="checkbox" id="auto" checked> โหลดสถานะอัตโนมัติทุก 5 วินาที</label>
+  <p class="small">เมาส์ซ้าย = หมุน · ขวา = เลื่อน · ล้อ = ซูม · ดับเบิลคลิกชิ้น = ซูมเข้าไปที่ชิ้น<br>ติ๊ก ✓ ในชีต Elements ของ Excel แล้วภาพจะเปลี่ยนเอง (ต้องเปิดใช้มาโคร)</p>
+</div>
+<div id="view"></div>
+<div id="info"></div>
+<div id="tip"></div>
+<div id="legend"><span><i class="sw" style="background:#2e9d5b"></i>เสร็จแล้ว</span><span><i class="sw" style="background:#cfd5de;border:1px solid #9aa4b2"></i>ยังไม่เสร็จ</span><span><i class="sw" style="background:#f59e0b"></i>ชิ้นที่เลือก</span></div>
+<div id="err"></div>
+<script>
+(function () {
+  if (!window.THREE || !window.G5_MODEL) {
+    var e = document.getElementById('err'); e.style.display = 'flex';
+    e.textContent = 'โหลดไฟล์ประกอบไม่ได้ – ต้องมีไฟล์ three.min.js, OrbitControls.js, g5_model.js อยู่โฟลเดอร์เดียวกับไฟล์นี้';
+    return;
+  }
+  var ZONES = ['ขาเข้า (Inbound)', 'ขาออก (Outbound)', 'ออฟฟิศ (Office)', 'ทางเดินเชื่อม (Walkway)'];
+  var ZSHORT = ['ขาเข้า', 'ขาออก', 'ออฟฟิศ', 'ทางเดินเชื่อม'];
+  var CATCOL = { '1': '#2f7d32', '2': '#c62828', '3': '#1565c0', '4': '#6a1b9a', '5': '#ef6c00', '6': '#00838f',
+                 '7': '#ad1457', '8': '#5d4037', '9': '#7cb342', '10': '#f9a825', '11': '#455a64' };
+  var DONE = new THREE.Color('#2e9d5b'), TODO = new THREE.Color('#cfd5de'), SEL = new THREE.Color('#f59e0b');
+
+  // ---------- scene ----------
+  var host = document.getElementById('view');
+  var renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  host.appendChild(renderer.domElement);
+  var scene = new THREE.Scene();
+  scene.background = new THREE.Color('#eef1f5');
+  var camera = new THREE.PerspectiveCamera(40, 1, 0.1, 5000);
+  var controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.12; controls.screenSpacePanning = true;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8d8d99, 0.75));
+  var sun = new THREE.DirectionalLight(0xffffff, 0.75);
+  sun.position.set(-60, 120, 80); sun.castShadow = true;
+  sun.shadow.mapSize.set(4096, 4096);
+  var sc = sun.shadow.camera; sc.left = -120; sc.right = 120; sc.top = 120; sc.bottom = -120; sc.near = 1; sc.far = 400;
+  sun.shadow.bias = -0.0005;
+  scene.add(sun);
+  var ground = new THREE.Mesh(new THREE.PlaneGeometry(600, 600), new THREE.ShadowMaterial({ opacity: 0.18 }));
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -1.6; ground.receiveShadow = true; scene.add(ground);
+  var grid = new THREE.GridHelper(400, 80, 0xc3c9d4, 0xdde1e8); grid.position.y = -1.59; scene.add(grid);
+
+  // ---------- build meshes ----------
+  var items = [], pickables = [], bbox = new THREE.Box3(), zoneBox = {};
+  var edgeMat = new THREE.LineBasicMaterial({ color: 0x2a2f3a, transparent: true, opacity: 0.55 });
+  var steelMat = new THREE.MeshStandardMaterial({ color: 0x7b8794, metalness: 0.55, roughness: 0.45 });
+  var roofMat = new THREE.MeshStandardMaterial({ color: 0x9fb4c8, metalness: 0.3, roughness: 0.6, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
+  var wallMat = new THREE.MeshStandardMaterial({ color: 0xd7b49e, roughness: 0.9, transparent: true, opacity: 0.55 });
+  G5_MODEL.elems.forEach(function (e) {
+    var g = new THREE.BufferGeometry(), v = e.v, p = new Float32Array(v.length);
+    for (var k = 0; k < v.length; k += 3) { p[k] = v[k] / 1000; p[k + 1] = v[k + 2] / 1000; p[k + 2] = -v[k + 1] / 1000; }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3));
+    g.setIndex(e.i); g.computeVertexNormals(); g.computeBoundingBox();
+    var mat, mesh, it = { e: e, mesh: null, edges: null };
+    if (e.g === 'rc') {
+      mat = new THREE.MeshStandardMaterial({ color: TODO.clone(), roughness: 0.75, metalness: 0.0, transparent: true, opacity: 1, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+      mesh = new THREE.Mesh(g, mat); mesh.castShadow = true; mesh.receiveShadow = true;
+      var eg = new THREE.EdgesGeometry(g, 25); it.edges = new THREE.LineSegments(eg, edgeMat); scene.add(it.edges);
+      it.cat = (e.cat || '').split(' ')[0]; it.zi = ZONES.indexOf(e.zone);
+      pickables.push(mesh); bbox.union(g.boundingBox);
+      var zb = zoneBox[it.zi] || (zoneBox[it.zi] = new THREE.Box3()); zb.union(g.boundingBox);
+    } else {
+      mat = e.g === 'roof' ? roofMat : e.g === 'wall' ? wallMat : steelMat;
+      mesh = new THREE.Mesh(g, mat); mesh.castShadow = e.g === 'steel'; mesh.receiveShadow = true;
+    }
+    mesh.userData.it = it; it.mesh = mesh; scene.add(mesh); items.push(it);
+  });
+
+  // steel / roof / walls follow the zone filter: assign each to the zone box that contains its centre
+  items.forEach(function (it) {
+    if (it.e.g === 'rc') return;
+    var c = it.mesh.geometry.boundingBox.getCenter(new THREE.Vector3()); it.zi = -1;
+    for (var zi in zoneBox) { var b = zoneBox[zi].clone().expandByVector(new THREE.Vector3(4, 50, 4)); if (b.containsPoint(c)) { it.zi = +zi; break; } }
+  });
+
+  // ---------- state ----------
+  var cats = [], catOn = {}, zone = -1, smode = 'all', cmode = 'status', selected = null, done = {};
+  items.forEach(function (it) { if (it.e.g === 'rc' && cats.indexOf(it.e.cat) < 0) cats.push(it.e.cat); });
+  cats.sort(function (a, b) { return parseInt(a) - parseInt(b); });
+  cats.forEach(function (c) { catOn[c] = true; });
+
+  function isDone(it) { return Object.prototype.hasOwnProperty.call(done, String(it.e.id)); }
+  function apply() {
+    items.forEach(function (it) {
+      var e = it.e, vis;
+      if (e.g === 'rc') {
+        var d = isDone(it);
+        vis = catOn[e.cat] && (zone < 0 || it.zi === zone) && (smode === 'all' || (smode === 'done') === d);
+        var m = it.mesh.material;
+        if (it === selected) { m.color.copy(SEL); m.opacity = 1; m.transparent = false; }
+        else if (d) { m.color.set(cmode === 'cat' ? CATCOL[it.cat] : DONE); m.opacity = 1; m.transparent = false; }
+        else { if (cmode === 'cat') { m.color.set(CATCOL[it.cat]).lerp(new THREE.Color('#ffffff'), 0.65); } else m.color.copy(TODO); m.opacity = 0.55; m.transparent = true; }
+        m.depthWrite = !m.transparent;
+        m.needsUpdate = true;
+        it.mesh.visible = vis; it.edges.visible = vis && document.getElementById('lEdge').checked;
+      } else {
+        var layer = e.g === 'steel' ? 'lSteel' : e.g === 'roof' ? 'lRoof' : 'lWall';
+        it.mesh.visible = document.getElementById(layer).checked && (zone < 0 || it.zi === zone);
+      }
+    });
+    stats();
+  }
+  function stats() {
+    var n = 0, nd = 0, v = 0, vd = 0, z = ZONES.map(function () { return [0, 0]; }), cc = {};
+    items.forEach(function (it) {
+      if (it.e.g !== 'rc') return;
+      var d = isDone(it); n++; v += it.e.vol || 0;
+      if (d) { nd++; vd += it.e.vol || 0; }
+      if (it.zi >= 0) { z[it.zi][0]++; if (d) z[it.zi][1]++; }
+      var c = cc[it.e.cat] || (cc[it.e.cat] = [0, 0]); c[0]++; if (d) c[1]++;
+    });
+    document.getElementById('kCount').textContent = nd + ' / ' + n + '  (' + (n ? (100 * nd / n).toFixed(1) : 0) + '%)';
+    document.getElementById('bCount').style.width = (n ? 100 * nd / n : 0) + '%';
+    document.getElementById('kVol').textContent = vd.toFixed(1) + ' / ' + v.toFixed(1) + ' ลบ.ม. (' + (v ? (100 * vd / v).toFixed(1) : 0) + '%)';
+    document.getElementById('bVol').style.width = (v ? 100 * vd / v : 0) + '%';
+    document.getElementById('kZone').innerHTML = z.map(function (a, i) { return ZSHORT[i] + ' ' + a[1] + '/' + a[0]; }).join(' · ');
+    cats.forEach(function (c) { var el = document.getElementById('cnt-' + parseInt(c)); if (el) el.textContent = cc[c][1] + '/' + cc[c][0]; });
+  }
+
+  // ---------- UI ----------
+  var zh = document.getElementById('zones');
+  ['ทั้งหมด'].concat(ZSHORT).forEach(function (t, i) {
+    var b = document.createElement('button'); b.textContent = t; if (i === 0) b.className = 'on';
+    b.onclick = function () { zone = i - 1; [].forEach.call(zh.children, function (x) { x.className = ''; }); b.className = 'on'; apply(); fit(zone); };
+    zh.appendChild(b);
+  });
+  var ch = document.getElementById('cats');
+  cats.forEach(function (c) {
+    var row = document.createElement('label'); row.className = 'cat';
+    row.innerHTML = '<input type="checkbox" checked><span class="sw" style="background:' + CATCOL[parseInt(c)] + '"></span><span>' + c + '</span><span class="cnt" id="cnt-' + parseInt(c) + '"></span>';
+    var cb = row.querySelector('input'); cb.onchange = function () { catOn[c] = cb.checked; apply(); };
+    ch.appendChild(row);
+  });
+  function setAll(on) { cats.forEach(function (c) { catOn[c] = on; }); [].forEach.call(ch.querySelectorAll('input'), function (x) { x.checked = on; }); apply(); }
+  document.getElementById('allOn').onclick = function () { setAll(true); };
+  document.getElementById('allOff').onclick = function () { setAll(false); };
+  function seg(id, set) { var h = document.getElementById(id); [].forEach.call(h.children, function (b) { b.onclick = function () { [].forEach.call(h.children, function (x) { x.className = ''; }); b.className = 'on'; set(b.getAttribute('data-m')); apply(); }; }); }
+  seg('smode', function (m) { smode = m; }); seg('cmode', function (m) { cmode = m; });
+  ['lSteel', 'lRoof', 'lWall', 'lEdge'].forEach(function (id) { document.getElementById(id).onchange = apply; });
+
+  // ---------- camera ----------
+  var viewDir = new THREE.Vector3(-1, 0.8, 1);
+  function fit(zi, dir) {
+    var b = (zi >= 0 && zoneBox[zi]) ? zoneBox[zi] : bbox;
+    if (dir) viewDir.copy(dir);
+    var c = b.getCenter(new THREE.Vector3()), s = b.getSize(new THREE.Vector3()).length();
+    var d = s / (2 * Math.tan(camera.fov * Math.PI / 360)) * 0.95;
+    controls.target.copy(c); camera.position.copy(c).add(viewDir.clone().normalize().multiplyScalar(d));
+    camera.near = d / 200; camera.far = d * 20; camera.updateProjectionMatrix(); controls.update();
+  }
+  var VIEWS = { iso: new THREE.Vector3(-1, 0.8, 1), iso2: new THREE.Vector3(1, 0.8, -1), top: new THREE.Vector3(0, 1, 0.0001), front: new THREE.Vector3(0, 0.25, 1) };
+  [].forEach.call(document.querySelectorAll('[data-v]'), function (b) { b.onclick = function () { var v = b.getAttribute('data-v'); fit(zone, v === 'fit' ? null : VIEWS[v]); }; });
+
+  // ---------- picking ----------
+  var ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), tip = document.getElementById('tip'), infoBox = document.getElementById('info');
+  function pick(ev) {
+    var r = renderer.domElement.getBoundingClientRect();
+    mouse.set(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(mouse, camera);
+    var hits = ray.intersectObjects(pickables.filter(function (m) { return m.visible; }), false);
+    return hits.length ? hits[0].object.userData.it : null;
+  }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function showInfo(it) {
+    if (!it) { infoBox.style.display = 'none'; return; }
+    var e = it.e, d = isDone(it);
+    infoBox.innerHTML = '<table>' +
+      '<tr><td>สถานะ</td><td>' + (d ? '<span class="tag ok">✓ เสร็จ ' + esc(done[String(e.id)]) + '</span>' : '<span class="tag no">ยังไม่เสร็จ</span>') + '</td></tr>' +
+      '<tr><td>หมวด</td><td>' + esc(e.cat) + '</td></tr><tr><td>โซน</td><td>' + esc(e.zone) + '</td></tr>' +
+      '<tr><td>ชิ้นส่วน</td><td>' + esc(e.t) + '</td></tr><tr><td>ตำแหน่ง</td><td>' + esc(e.loc) + '</td></tr>' +
+      '<tr><td>คอนกรีต</td><td>' + (e.vol || 0).toFixed(3) + ' ลบ.ม.</td></tr><tr><td>Revit ID</td><td>' + e.id + '</td></tr></table>' +
+      '<div class="small" style="margin-top:6px">แก้สถานะได้ที่ชีต Elements (ค้นหา Revit ID)</div>';
+    infoBox.style.display = 'block';
+  }
+  var downAt = null;
+  renderer.domElement.addEventListener('pointerdown', function (ev) { downAt = [ev.clientX, ev.clientY]; });
+  renderer.domElement.addEventListener('pointerup', function (ev) {
+    if (!downAt || Math.abs(ev.clientX - downAt[0]) + Math.abs(ev.clientY - downAt[1]) > 4) return;
+    selected = pick(ev); showInfo(selected); apply();
+  });
+  renderer.domElement.addEventListener('dblclick', function (ev) {
+    var it = pick(ev); if (!it) return;
+    var b = it.mesh.geometry.boundingBox, c = b.getCenter(new THREE.Vector3()), s = Math.max(b.getSize(new THREE.Vector3()).length(), 3);
+    var dir = camera.position.clone().sub(controls.target).normalize();
+    controls.target.copy(c); camera.position.copy(c).add(dir.multiplyScalar(s * 2.5)); controls.update();
+  });
+  renderer.domElement.addEventListener('pointermove', function (ev) {
+    if (ev.buttons) { tip.style.display = 'none'; return; }
+    var it = pick(ev);
+    if (!it) { tip.style.display = 'none'; renderer.domElement.style.cursor = ''; return; }
+    renderer.domElement.style.cursor = 'pointer';
+    tip.textContent = (isDone(it) ? '✓ ' : '') + it.e.cat + ' · ' + (it.e.loc || it.e.zone);
+    tip.style.left = (ev.clientX + 14) + 'px'; tip.style.top = (ev.clientY + 12) + 'px'; tip.style.display = 'block';
+  });
+
+  // ---------- zone labels ----------
+  var labels = ZSHORT.map(function (t, i) { var d = document.createElement('div'); d.className = 'zlabel'; d.textContent = t; document.body.appendChild(d); return d; });
+  function placeLabels() {
+    var r = renderer.domElement.getBoundingClientRect();
+    labels.forEach(function (l, i) {
+      var b = zoneBox[i]; if (!b || (zone >= 0 && zone !== i)) { l.style.display = 'none'; return; }
+      var p = b.getCenter(new THREE.Vector3()); p.y = b.max.y + 2; p.project(camera);
+      var x = r.left + (p.x + 1) / 2 * r.width, y = r.top + (1 - p.y) / 2 * r.height;
+      if (p.z > 1 || x < r.left + 40 || x > r.right - 40 || y < r.top + 10 || y > r.bottom - 10) { l.style.display = 'none'; return; }
+      l.style.display = 'block'; l.style.left = x + 'px'; l.style.top = y + 'px';
+    });
+  }
+
+  // ---------- status loading ----------
+  function readStatus() {
+    var s = window.G5_STATUS || { done: {}, updated: '' };
+    done = s.done || {};
+    document.getElementById('upd').textContent = 'สถานะล่าสุด: ' + (s.updated || '-');
+    apply(); if (selected) showInfo(selected);
+  }
+  function reloadStatus() {
+    var old = document.getElementById('st'); if (old) old.remove();
+    var sc = document.createElement('script'); sc.id = 'st'; sc.src = 'g5_status.js?t=' + Date.now();
+    sc.onload = readStatus; document.head.appendChild(sc);
+  }
+  document.getElementById('reload').onclick = reloadStatus;
+  setInterval(function () { if (document.getElementById('auto').checked) reloadStatus(); }, 5000);
+  document.getElementById('shot').onclick = function () {
+    renderer.render(scene, camera);
+    var a = document.createElement('a'); a.href = renderer.domElement.toDataURL('image/png');
+    var d = new Date(); a.download = 'G5 3D ' + d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2) + '.png'; a.click();
+  };
+
+  // ---------- loop ----------
+  function resize() { var w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  window.addEventListener('resize', resize); resize();
+  readStatus(); fit(-1);
+  (function loop() { requestAnimationFrame(loop); controls.update(); renderer.render(scene, camera); placeLabels(); })();
+})();
+</script>
+</body>
+</html>
