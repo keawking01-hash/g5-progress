@@ -105,6 +105,7 @@
 (function () {
   var TYPE = { 'SUM': '#1f3864', 'Structure': '#ed7d31', 'Architecture': '#4472c4', 'MEP': '#70ad47', 'Procurement': '#e0a800', 'Submittal': '#9dc3e6', 'Wait/Cure': '#bfbfbf', 'Milestone': '#c00000', 'Holiday': '#a6a6a6' };
   var TNAME = { 'Structure': 'โครงสร้าง', 'Architecture': 'สถาปัตย์', 'MEP': 'งานระบบ', 'Procurement': 'จัดซื้อ/ผลิต', 'Submittal': 'ส่งอนุมัติ', 'Wait/Cure': 'รอ/บ่ม', 'Milestone': 'Milestone', 'Holiday': 'วันหยุด' };
+  if (/[?&]embed=1/.test(location.search)) { document.getElementById('to3d').style.display = 'none'; document.body.style.paddingBottom = '50px'; }
   if (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') document.getElementById('to3d').href = 'G5 3D Viewer.html';
   var D = function (s) { return s ? new Date(s + 'T00:00:00') : null; };
   var pct = function (v, d) { return v == null ? '–' : (v * 100).toFixed(d == null ? 1 : d) + '%'; };
