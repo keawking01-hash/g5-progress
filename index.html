@@ -49,6 +49,7 @@
 <script src="OrbitControls.js"></script>
 <script src="g5_model.js"></script>
 <script src="g5_openings.js"></script>
+<script src="g5_extra.js"></script>
 <script src="g5_status.js"></script>
 </head>
 <body>
@@ -82,7 +83,9 @@
   <h2>ชั้นข้อมูลประกอบ</h2>
   <label class="chk"><input type="checkbox" id="lSteel" checked> โครงเหล็ก / ท่อ / แป</label>
   <label class="chk"><input type="checkbox" id="lRoof"> หลังคาเมทัลชีท</label>
-  <label class="chk"><input type="checkbox" id="lWall"> ผนังก่อ</label>
+  <label class="chk"><input type="checkbox" id="lWall" checked> ผนังก่อ / คันกันซึม / แบริเออร์</label>
+  <label class="chk"><input type="checkbox" id="lTcLt" checked> เสาเอ็น / ทับหลัง</label>
+  <label class="chk"><input type="checkbox" id="lPlaster"> ผิวฉาบปูน</label>
   <label class="chk"><input type="checkbox" id="lOpen" checked> ประตู / หน้าต่าง</label>
   <label class="chk"><input type="checkbox" id="lEdge" checked> เส้นขอบชิ้นส่วน</label>
 
@@ -162,6 +165,7 @@
   var roofMat = new THREE.MeshStandardMaterial({ color: 0x9fb4c8, metalness: 0.3, roughness: 0.6, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false });
   var wallMat = new THREE.MeshStandardMaterial({ color: 0xd7b49e, roughness: 0.9, transparent: true, opacity: 0.55 });
   G5_MODEL.elems.forEach(function (e) {
+    if (window.G5_EXTRA && e.g === 'wall') return; // walls now come from g5_extra.js (current Revit model)
     var g = new THREE.BufferGeometry(), v = e.v, p = new Float32Array(v.length);
     for (var k = 0; k < v.length; k += 3) { p[k] = v[k] / 1000; p[k + 1] = v[k + 2] / 1000; p[k + 2] = -v[k + 1] / 1000; }
     g.setAttribute('position', new THREE.BufferAttribute(p, 3));
@@ -211,6 +215,19 @@
     opens.push(it);
   });
 
+  // ---------- walls / plaster / tie columns / lintels (g5_extra.js); green when its Revit ID is ticked in Elements_AR ----------
+  var extraMat = { wall: wallMat, plaster: new THREE.MeshStandardMaterial({ color: 0xe9e6df, roughness: 0.95, transparent: true, opacity: 0.5, depthWrite: false }),
+                   tc: new THREE.MeshStandardMaterial({ color: 0x8e99a8, roughness: 0.8 }) };
+  extraMat.lt = extraMat.tc;
+  var extraDone = new THREE.MeshStandardMaterial({ color: DONE, roughness: 0.75 });
+  var extras = [];
+  (window.G5_EXTRA ? G5_EXTRA.elems : []).forEach(function (e) {
+    var m = new THREE.Mesh(openGeo(e.v, e.i), extraMat[e.g]); m.castShadow = e.g !== 'plaster'; m.receiveShadow = true; scene.add(m);
+    var it = { e: e, mesh: m, zi: -1 }, c = m.geometry.boundingBox.getCenter(new THREE.Vector3());
+    for (var zi in zoneBox) { var b = zoneBox[zi].clone().expandByVector(new THREE.Vector3(4, 50, 4)); if (b.containsPoint(c)) { it.zi = +zi; break; } }
+    extras.push(it);
+  });
+
   // ---------- state ----------
   var cats = [], catOn = {}, zone = -1, smode = 'all', cmode = 'status', selected = null, done = {};
   items.forEach(function (it) { if (it.e.g === 'rc' && cats.indexOf(it.e.cat) < 0) cats.push(it.e.cat); });
@@ -240,6 +257,12 @@
       var d = Object.prototype.hasOwnProperty.call(done, String(it.e.sid));
       var vis = document.getElementById('lOpen').checked && (zone < 0 || it.zi === zone) && (smode === 'all' || (smode === 'done') === d);
       it.parts.forEach(function (p) { p[0].visible = vis; p[0].material = p[1] ? (d ? openDoneGlass : glassMat) : (d ? openDoneMat : (it.e.g === 'door' ? doorMat : frameMat)); });
+    });
+    extras.forEach(function (it) {
+      var d = Object.prototype.hasOwnProperty.call(done, String(it.e.id)), g = it.e.g;
+      var layer = g === 'plaster' ? 'lPlaster' : g === 'wall' ? 'lWall' : 'lTcLt';
+      it.mesh.visible = document.getElementById(layer).checked && (zone < 0 || it.zi === zone) && (smode === 'all' || (smode === 'done') === d);
+      it.mesh.material = d ? extraDone : extraMat[g];
     });
     stats();
   }
@@ -279,7 +302,7 @@
   document.getElementById('allOff').onclick = function () { setAll(false); };
   function seg(id, set) { var h = document.getElementById(id); [].forEach.call(h.children, function (b) { b.onclick = function () { [].forEach.call(h.children, function (x) { x.className = ''; }); b.className = 'on'; set(b.getAttribute('data-m')); apply(); }; }); }
   seg('smode', function (m) { smode = m; }); seg('cmode', function (m) { cmode = m; });
-  ['lSteel', 'lRoof', 'lWall', 'lOpen', 'lEdge'].forEach(function (id) { document.getElementById(id).onchange = apply; });
+  ['lSteel', 'lRoof', 'lWall', 'lTcLt', 'lPlaster', 'lOpen', 'lEdge'].forEach(function (id) { document.getElementById(id).onchange = apply; });
 
   // ---------- camera ----------
   var viewDir = new THREE.Vector3(-1, 0.8, 1);
