@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>G5 Progress &amp; Plan</title>
+<style>
+  :root { --bg:#eef1f5; --panel:#fff; --ink:#1d2330; --mute:#667085; --line:#d9dee7; --accent:#0b6bcb; --done:#2e9d5b; --plan:#0b6bcb; --warn:#c2410c; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:13px/1.45 "Segoe UI", Tahoma, "Leelawadee UI", sans-serif; }
+  header { position:sticky; top:0; z-index:5; background:var(--panel); border-bottom:1px solid var(--line); padding:10px 20px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+  header h1 { font-size:17px; margin:0; }
+  header .sub { color:var(--mute); font-size:12px; }
+  header .sp { flex:1; }
+  .btn { border:1px solid var(--line); background:#f8f9fb; color:var(--ink); padding:6px 12px; border-radius:6px; cursor:pointer; font:inherit; text-decoration:none; }
+  .btn:hover { border-color:var(--accent); }
+  .btn.on { background:var(--accent); color:#fff; border-color:var(--accent); }
+  main { max-width:1320px; margin:0 auto; padding:16px 20px 40px; display:grid; grid-template-columns:minmax(0,1fr); gap:16px; }
+  .card { min-width:0; } .tscroll { overflow-x:auto; }
+  .card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:14px 16px; }
+  .card h2 { font-size:14px; margin:0 0 10px; }
+  .card h2 small { color:var(--mute); font-weight:400; margin-left:6px; }
+  .kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; }
+  .kpi .lab { color:var(--mute); font-size:12px; }
+  .kpi .big { font-size:30px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1.15; margin:4px 0 2px; }
+  .kpi .val { font-variant-numeric:tabular-nums; color:var(--mute); }
+  .chip { display:inline-block; padding:1px 9px; border-radius:10px; font-weight:600; font-size:12px; }
+  .chip.up { background:#dcfce7; color:#166534; } .chip.down { background:#ffedd5; color:#9a3412; } .chip.flat { background:#eef1f5; color:#475467; }
+  .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:16px; }
+  @media (max-width:980px) { .two { grid-template-columns:minmax(0,1fr); } }
+  table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+  th { text-align:left; color:var(--mute); font-weight:600; font-size:12px; border-bottom:1px solid var(--line); padding:6px 6px; }
+  td { padding:7px 6px; border-bottom:1px solid #f0f2f5; vertical-align:middle; }
+  td.n, th.n { text-align:right; white-space:nowrap; }
+  tr.tot td { font-weight:700; border-top:1px solid var(--line); }
+  .gbar { position:relative; height:10px; background:#e4e7ec; border-radius:5px; min-width:120px; }
+  .gbar i { position:absolute; left:0; top:0; bottom:0; border-radius:5px; }
+  .gbar i.last { background:#9bd3b0; } .gbar i.now { background:var(--done); }
+  .gbar b { position:absolute; top:-3px; bottom:-3px; width:2px; background:var(--plan); }
+  .legend { display:flex; gap:14px; flex-wrap:wrap; color:var(--mute); font-size:12px; margin-top:6px; }
+  .legend span { display:inline-flex; align-items:center; gap:5px; }
+  .sw { width:12px; height:12px; border-radius:3px; display:inline-block; }
+  svg text { font:11px "Segoe UI", Tahoma, "Leelawadee UI", sans-serif; fill:#475467; }
+  .gwrap { overflow:auto; max-height:75vh; border:1px solid var(--line); border-radius:8px; }
+  .gantt { border-collapse:separate; border-spacing:0; font-size:12px; }
+  .gantt th, .gantt td { border-bottom:1px solid #eef0f3; padding:0; }
+  .gantt thead th { position:sticky; top:0; background:#f8f9fb; z-index:2; padding:6px 4px; font-size:11px; text-align:center; border-bottom:1px solid var(--line); }
+  .gantt .lab { position:sticky; left:0; background:#fff; z-index:1; padding:4px 8px; min-width:430px; max-width:430px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-right:1px solid var(--line); }
+  .gantt thead .lab { z-index:3; background:#f8f9fb; text-align:left; }
+  .gantt .dt { white-space:nowrap; padding:4px 6px; color:var(--mute); font-size:11px; border-right:1px solid var(--line); background:#fff; }
+  .gantt tr.sum .lab, .gantt tr.sum .dt { background:#eef2fa; font-weight:700; cursor:pointer; }
+  .gantt tr.sum .lab::before { content:"▾ "; color:var(--mute); }
+  .gantt tr.sum.closed .lab::before { content:"▸ "; }
+  .gantt td.wk { width:34px; min-width:34px; position:relative; height:24px; }
+  .gantt td.wk.now { background:rgba(220,38,38,.06); }
+  .gantt .bar { position:absolute; top:6px; bottom:6px; left:0; right:0; border-radius:2px; overflow:hidden; }
+  .gantt .bar u { position:absolute; left:0; top:0; bottom:0; background:rgba(0,0,0,.28); text-decoration:none; }
+  .gantt tr.sum .bar { top:9px; bottom:9px; }
+  .gantt .ms { position:absolute; top:6px; left:50%; width:11px; height:11px; transform:translateX(-50%) rotate(45deg); }
+  .filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .note { color:var(--mute); font-size:12px; margin:8px 0 0; }
+  #err { display:none; padding:40px; text-align:center; font-size:15px; }
+</style>
+<script src="g5_progress.js"></script>
+</head>
+<body>
+<header>
+  <div><h1>ประตูตรวจสอบ 5 – ความก้าวหน้าและแผนงาน</h1><div class="sub">Check Gate No.5 · ถ่วงน้ำหนักตามมูลค่า BOQ · <span id="upd"></span></div></div>
+  <div class="sp"></div>
+  <a class="btn" id="to3d" href="./">← ภาพ 3D</a>
+</header>
+<div id="err">ยังไม่มีข้อมูลความก้าวหน้า (g5_progress.js) – กด Publish online จากไฟล์ G5 Project Progress ใน Excel</div>
+<main id="main">
+  <section class="kpis">
+    <div class="card kpi"><div class="lab">ความก้าวหน้ารวมปัจจุบัน</div><div class="big" id="kNow"></div><div class="val" id="kNowV"></div></div>
+    <div class="card kpi"><div class="lab">ความก้าวหน้าสัปดาห์ที่แล้ว <span id="kLastD"></span></div><div class="big" id="kLast"></div><div class="val" id="kLastV"></div></div>
+    <div class="card kpi"><div class="lab">เพิ่มขึ้นในสัปดาห์นี้</div><div class="big" id="kDelta"></div><div class="val" id="kDeltaV"></div></div>
+    <div class="card kpi"><div class="lab">แผนสะสม ณ สิ้นสัปดาห์นี้ <span id="kPlanD"></span></div><div class="big" id="kPlan"></div><div class="val" id="kVar"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>ความก้าวหน้าตามกลุ่มงาน</h2>
+    <div class="tscroll"><table id="grp"></table></div>
+    <div class="legend"><span><i class="sw" style="background:#9bd3b0"></i>สัปดาห์ที่แล้ว</span><span><i class="sw" style="background:var(--done)"></i>ปัจจุบัน</span><span><i class="sw" style="background:var(--plan);width:3px"></i>แผนสัปดาห์นี้</span></div>
+  </section>
+
+  <section class="two">
+    <div class="card"><h2>S-Curve ความก้าวหน้าสะสม <small>ตัดรอบทุกวันเสาร์</small></h2><div id="scurve"></div>
+      <div class="legend"><span><i class="sw" style="background:var(--plan)"></i>แผน</span><span><i class="sw" style="background:var(--done)"></i>จริง (บันทึกรายสัปดาห์)</span><span><i class="sw" style="background:#dc2626;width:3px"></i>วันนี้</span></div></div>
+    <div class="card"><h2>Cash flow ตามแผน <small>มูลค่าผลงานที่คาดว่าจะเบิกได้</small></h2>
+      <div class="filters"><button class="btn on" data-cf="m">รายเดือน</button><button class="btn" data-cf="w">รายสัปดาห์</button></div>
+      <div id="cash"></div>
+      <p class="note">ก่อนหักเงินล่วงหน้า/ประกันผลงาน · แท่ง = แผนในงวด · เส้น = แผนสะสม · เดือนแรกรวมผลงานที่ทำไปแล้วก่อนเริ่มแผน</p></div>
+  </section>
+
+  <section class="card">
+    <h2>แผนงานก่อสร้าง <small>คลิกแถวหัวข้อเพื่อย่อ/ขยาย · แถบเข้ม = % จริง</small></h2>
+    <div class="filters" id="tf"></div>
+    <div class="gwrap"><table class="gantt" id="gantt"></table></div>
+    <div class="legend" id="glg"></div>
+    <p class="note">หมวด S = งานโครงสร้างที่เหลือ (ร่าง รอยืนยันวันที่) · ที่มา: G5_Architectural_Construction_Plan_2.xlsx + ชีต PLAN ในไฟล์ Excel</p>
+  </section>
+</main>
+<script>
+(function () {
+  var TYPE = { 'SUM': '#1f3864', 'Structure': '#ed7d31', 'Architecture': '#4472c4', 'MEP': '#70ad47', 'Procurement': '#e0a800', 'Submittal': '#9dc3e6', 'Wait/Cure': '#bfbfbf', 'Milestone': '#c00000', 'Holiday': '#a6a6a6' };
+  var TNAME = { 'Structure': 'โครงสร้าง', 'Architecture': 'สถาปัตย์', 'MEP': 'งานระบบ', 'Procurement': 'จัดซื้อ/ผลิต', 'Submittal': 'ส่งอนุมัติ', 'Wait/Cure': 'รอ/บ่ม', 'Milestone': 'Milestone', 'Holiday': 'วันหยุด' };
+  if (location.protocol === 'file:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1') document.getElementById('to3d').href = 'G5 3D Viewer.html';
+  var D = function (s) { return s ? new Date(s + 'T00:00:00') : null; };
+  var pct = function (v, d) { return v == null ? '–' : (v * 100).toFixed(d == null ? 1 : d) + '%'; };
+  var baht = function (v) { return v == null ? '–' : Math.round(v).toLocaleString('en-US'); };
+  var mb = function (v) { return (v / 1e6).toFixed(2) + ' ล.'; };
+  var dshort = function (d) { return d.getDate() + ' ' + ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][d.getMonth()]; };
+  var mname = function (d) { return ['ม.ค.','ก.พ.','มี.ค.','เม.ย.','พ.ค.','มิ.ย.','ก.ค.','ส.ค.','ก.ย.','ต.ค.','พ.ย.','ธ.ค.'][d.getMonth()] + ' ' + String(d.getFullYear() + 543).slice(2); };
+  var el = function (id) { return document.getElementById(id); };
+  var NS = 'http://www.w3.org/2000/svg';
+  function svg(w, h) { var s = document.createElementNS(NS, 'svg'); s.setAttribute('viewBox', '0 0 ' + w + ' ' + h); s.setAttribute('width', '100%'); return s; }
+  function add(p, tag, at, txt) { var e = document.createElementNS(NS, tag); for (var k in at) e.setAttribute(k, at[k]); if (txt != null) e.textContent = txt; p.appendChild(e); return e; }
+  var cfMode = 'm', closed = {}, typeOff = {};
+
+  function render() {
+    var P = window.G5_PROGRESS;
+    if (!P) { el('err').style.display = 'block'; el('main').style.display = 'none'; return; }
+    el('err').style.display = 'none'; el('main').style.display = '';
+    el('upd').textContent = 'อัปเดตล่าสุด ' + P.updated;
+    var k = P.kpi, delta = k.nowPct - k.lastPct, vr = k.nowPct - k.planPct;
+    el('kNow').textContent = pct(k.nowPct, 2); el('kNowV').textContent = baht(k.now) + ' / ' + baht(k.total) + ' บาท';
+    el('kLast').textContent = pct(k.lastPct, 2); el('kLastV').textContent = baht(k.last) + ' บาท'; el('kLastD').textContent = '(' + dshort(D(P.lastWeek)) + ')';
+    el('kDelta').textContent = (delta >= 0 ? '+' : '') + pct(delta, 2); el('kDeltaV').textContent = (k.now - k.last >= 0 ? '+' : '') + baht(k.now - k.last) + ' บาท';
+    el('kPlan').textContent = pct(k.planPct, 2); el('kPlanD').textContent = '(' + dshort(D(P.thisWeek)) + ')';
+    el('kVar').innerHTML = '<span class="chip ' + (vr >= 0 ? 'up' : 'down') + '">' + (vr >= 0 ? 'เร็วกว่าแผน ' : 'ช้ากว่าแผน ') + pct(Math.abs(vr), 2) + '</span>';
+
+    var h = '<tr><th>กลุ่มงาน</th><th class="n">มูลค่า BOQ (บาท)</th><th class="n">สัปดาห์ที่แล้ว</th><th class="n">ปัจจุบัน</th><th class="n">เพิ่มขึ้น</th><th class="n">แผนสัปดาห์นี้</th><th style="width:28%"></th><th class="n">ผลงาน (บาท)</th></tr>';
+    P.groups.forEach(function (g) {
+      var d = g.nowPct - g.lastPct;
+      h += '<tr><td>' + g.name + '</td><td class="n">' + baht(g.boq) + '</td><td class="n">' + pct(g.lastPct) + '</td><td class="n"><b>' + pct(g.nowPct) + '</b></td>' +
+        '<td class="n"><span class="chip ' + (d > 0.00005 ? 'up' : 'flat') + '">' + (d >= 0 ? '+' : '') + pct(d) + '</span></td><td class="n">' + pct(g.planPct) + '</td>' +
+        '<td><div class="gbar"><i class="last" style="width:' + (100 * Math.min(1, g.lastPct)) + '%"></i><i class="now" style="left:' + (100 * Math.min(1, g.lastPct)) + '%;width:' + (100 * Math.max(0, Math.min(1, g.nowPct) - Math.min(1, g.lastPct))) + '%"></i><b style="left:' + (100 * Math.min(1, g.planPct)) + '%"></b></div></td>' +
+        '<td class="n">' + baht(g.earned) + '</td></tr>';
+    });
+    h += '<tr class="tot"><td>รวม</td><td class="n">' + baht(k.total) + '</td><td class="n">' + pct(k.lastPct) + '</td><td class="n">' + pct(k.nowPct) + '</td><td class="n">' + (delta >= 0 ? '+' : '') + pct(delta) + '</td><td class="n">' + pct(k.planPct) + '</td><td></td><td class="n">' + baht(k.now) + '</td></tr>';
+    el('grp').innerHTML = h;
+    scurve(P); cash(P); gantt(P);
+  }
+
+  function scurve(P) {
+    var W = 620, H = 300, L = 42, R = 14, T = 12, B = 34, s = svg(W, H), wk = P.weekly;
+    var t0 = D(wk[0].d).getTime() - 7 * 864e5, t1 = D(wk[wk.length - 1].d).getTime();
+    var x = function (t) { return L + (W - L - R) * (t - t0) / (t1 - t0); }, y = function (v) { return T + (H - T - B) * (1 - v); };
+    for (var g = 0; g <= 10; g += 2) { add(s, 'line', { x1: L, x2: W - R, y1: y(g / 10), y2: y(g / 10), stroke: '#eef0f3' }); add(s, 'text', { x: L - 6, y: y(g / 10) + 4, 'text-anchor': 'end' }, g * 10 + '%'); }
+    wk.forEach(function (w, i) { if (i % 3 === 0) add(s, 'text', { x: x(D(w.d).getTime()), y: H - 14, 'text-anchor': 'middle' }, dshort(D(w.d))); });
+    var start = P.weekly[0].plan - P.weekly[0].planCF, base = start / P.kpi.total;
+    var pts = [[t0, base]].concat(wk.map(function (w) { return [D(w.d).getTime(), w.planPct]; }));
+    add(s, 'polyline', { points: pts.map(function (p) { return x(p[0]) + ',' + y(p[1]); }).join(' '), fill: 'none', stroke: '#0b6bcb', 'stroke-width': 2.5 });
+    var act = wk.filter(function (w) { return w.actPct != null; });
+    if (act.length > 1) add(s, 'polyline', { points: act.map(function (w) { return x(D(w.d).getTime()) + ',' + y(w.actPct); }).join(' '), fill: 'none', stroke: '#2e9d5b', 'stroke-width': 2.5 });
+    act.forEach(function (w) { add(s, 'circle', { cx: x(D(w.d).getTime()), cy: y(w.actPct), r: 4, fill: '#2e9d5b' }); });
+    var now = Date.now(), cur = P.kpi.nowPct;
+    if (now > t0 && now < t1) { add(s, 'line', { x1: x(now), x2: x(now), y1: T, y2: H - B, stroke: '#dc2626', 'stroke-dasharray': '4 3' });
+      add(s, 'circle', { cx: x(now), cy: y(cur), r: 5, fill: '#fff', stroke: '#2e9d5b', 'stroke-width': 2.5 });
+      add(s, 'text', { x: x(now) + 8, y: y(cur) + 4, fill: '#166534', 'font-weight': 700 }, 'ปัจจุบัน ' + pct(cur)); }
+    el('scurve').innerHTML = ''; el('scurve').appendChild(s);
+  }
+
+  function cash(P) {
+    var rows = cfMode === 'm' ? P.monthly.map(function (m) { return { lab: mname(D(m.m)), v: m.inMonth, c: m.cum }; })
+                              : P.weekly.map(function (w) { return { lab: dshort(D(w.d)), v: w.planCF, c: w.plan }; });
+    var W = 620, H = 300, L = 54, R = 46, T = 16, B = 34, s = svg(W, H), n = rows.length;
+    var vmax = Math.max.apply(null, rows.map(function (r) { return r.v; })) * 1.15 || 1, cmax = P.kpi.total;
+    var bw = (W - L - R) / n, y = function (v) { return T + (H - T - B) * (1 - v / vmax); }, yc = function (v) { return T + (H - T - B) * (1 - v / cmax); };
+    for (var g = 0; g <= 4; g++) { var v = vmax * g / 4; add(s, 'line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: '#eef0f3' }); add(s, 'text', { x: L - 6, y: y(v) + 4, 'text-anchor': 'end' }, (v / 1e6).toFixed(1) + 'ล.'); add(s, 'text', { x: W - R + 6, y: yc(cmax * g / 4) + 4 }, (25 * g) + '%'); }
+    rows.forEach(function (r, i) {
+      var cx = L + bw * (i + 0.5), wd = Math.min(46, bw * 0.62);
+      add(s, 'rect', { x: cx - wd / 2, y: y(Math.max(0, r.v)), width: wd, height: Math.max(0, y(0) - y(Math.max(0, r.v))), fill: '#4472c4', rx: 2 });
+      if (cfMode === 'm' && r.v > 0) add(s, 'text', { x: cx, y: y(r.v) - 5, 'text-anchor': 'middle', fill: '#1d2330' }, mb(r.v));
+      if (cfMode === 'm' || i % 3 === 0) add(s, 'text', { x: cx, y: H - 14, 'text-anchor': 'middle' }, r.lab);
+    });
+    add(s, 'polyline', { points: rows.map(function (r, i) { return (L + bw * (i + 0.5)) + ',' + yc(r.c); }).join(' '), fill: 'none', stroke: '#e0a800', 'stroke-width': 2.5 });
+    rows.forEach(function (r, i) { add(s, 'circle', { cx: L + bw * (i + 0.5), cy: yc(r.c), r: 3, fill: '#e0a800' }); });
+    el('cash').innerHTML = ''; el('cash').appendChild(s);
+  }
+
+  function gantt(P) {
+    var plan = P.plan, t0 = Infinity, t1 = -Infinity;
+    plan.forEach(function (a) { if (a.start) t0 = Math.min(t0, D(a.start).getTime()); if (a.finish) t1 = Math.max(t1, D(a.finish).getTime()); });
+    var s0 = new Date(t0); s0.setDate(s0.getDate() - s0.getDay()); // back to Sunday: weeks run Sun-Sat (cut-off Saturday)
+    var weeks = []; for (var t = s0.getTime(); t <= t1; t += 7 * 864e5) weeks.push(t);
+    var today = Date.now(), types = {};
+    plan.forEach(function (a) { if (a.type !== 'SUM') types[a.type] = 1; });
+    el('tf').innerHTML = Object.keys(types).map(function (t) { return '<button class="btn' + (typeOff[t] ? '' : ' on') + '" data-t="' + t + '">' + (TNAME[t] || t) + '</button>'; }).join('');
+    el('glg').innerHTML = Object.keys(types).map(function (t) { return '<span><i class="sw" style="background:' + TYPE[t] + '"></i>' + (TNAME[t] || t) + '</span>'; }).join('');
+    var h = '<thead><tr><th class="lab">กิจกรรม</th><th class="dt">เริ่ม – เสร็จ</th>';
+    weeks.forEach(function (w) { var e = new Date(w + 6 * 864e5); h += '<th title="สัปดาห์ตัดรอบ ' + dshort(e) + '">' + dshort(e).replace(' ', '<br>') + '</th>'; });
+    h += '</tr></thead><tbody>';
+    var sec = null;
+    plan.forEach(function (a) {
+      var isSum = a.type === 'SUM';
+      if (isSum) sec = a.wbs;
+      if (!isSum && (closed[sec] || typeOff[a.type])) return;
+      var st = D(a.start), fi = D(a.finish), col = TYPE[a.type] || '#999';
+      h += '<tr class="' + (isSum ? 'sum' + (closed[a.wbs] ? ' closed' : '') : '') + '" data-w="' + a.wbs + '"><td class="lab" title="' + (a.name || '').replace(/"/g, '&quot;') + (a.qty ? ' (' + a.qty + ')' : '') + '">' + a.wbs + '&nbsp; ' + a.name + '</td>' +
+           '<td class="dt">' + (st ? dshort(st) : '') + ' – ' + (fi ? dshort(fi) : '') + (a.pct ? ' · ' + pct(a.pct, 0) : '') + '</td>';
+      weeks.forEach(function (w) {
+        var we = w + 7 * 864e5, cls = today >= w && today < we ? 'wk now' : 'wk', cell = '';
+        if (st && fi && st.getTime() < we && fi.getTime() >= w) {
+          if (a.type === 'Milestone') cell = '<i class="ms" style="background:' + col + '"></i>';
+          else {
+            var l = Math.max(0, (st.getTime() - w) / (7 * 864e5)), r = Math.max(0, (we - fi.getTime() - 864e5) / (7 * 864e5));
+            var dur = fi.getTime() - st.getTime() + 864e5, doneT = st.getTime() + dur * (a.pct || 0), u = '';
+            if (a.pct && doneT > w) u = '<u style="width:' + (100 * Math.min(1, (doneT - Math.max(w, st.getTime())) / (Math.min(we, fi.getTime() + 864e5) - Math.max(w, st.getTime())))) + '%"></u>';
+            cell = '<i class="bar" style="left:' + (100 * l) + '%;right:' + (100 * r) + '%;background:' + col + '">' + u + '</i>';
+          }
+        }
+        h += '<td class="' + cls + '">' + cell + '</td>';
+      });
+      h += '</tr>';
+    });
+    el('gantt').innerHTML = h + '</tbody>';
+  }
+
+  el('gantt').addEventListener('click', function (e) { var tr = e.target.closest('tr.sum'); if (!tr) return; closed[tr.dataset.w] = !closed[tr.dataset.w]; gantt(window.G5_PROGRESS); });
+  el('tf').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; typeOff[b.dataset.t] = !typeOff[b.dataset.t]; gantt(window.G5_PROGRESS); });
+  document.querySelectorAll('[data-cf]').forEach(function (b) { b.onclick = function () { cfMode = b.dataset.cf; document.querySelectorAll('[data-cf]').forEach(function (x) { x.classList.toggle('on', x === b); }); cash(window.G5_PROGRESS); }; });
+  render();
+  // reload data every 30 s so an open page follows new publishes
+  setInterval(function () {
+    var sc = document.createElement('script'); sc.src = 'g5_progress.js?t=' + Date.now();
+    sc.onload = function () { render(); sc.remove(); }; document.head.appendChild(sc);
+  }, 30000);
+})();
+</script>
+</body>
+</html>
