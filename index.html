@@ -42,6 +42,7 @@
 <script src="three.min.js"></script>
 <script src="OrbitControls.js"></script>
 <script src="g5_model.js"></script>
+<script src="g5_openings.js"></script>
 <script src="g5_status.js"></script>
 </head>
 <body>
@@ -75,6 +76,7 @@
   <label class="chk"><input type="checkbox" id="lSteel" checked> โครงเหล็ก / ท่อ / แป</label>
   <label class="chk"><input type="checkbox" id="lRoof"> หลังคาเมทัลชีท</label>
   <label class="chk"><input type="checkbox" id="lWall"> ผนังก่อ</label>
+  <label class="chk"><input type="checkbox" id="lOpen" checked> ประตู / หน้าต่าง</label>
   <label class="chk"><input type="checkbox" id="lEdge" checked> เส้นขอบชิ้นส่วน</label>
 
   <h2>มุมมอง</h2>
@@ -161,6 +163,29 @@
     for (var zi in zoneBox) { var b = zoneBox[zi].clone().expandByVector(new THREE.Vector3(4, 50, 4)); if (b.containsPoint(c)) { it.zi = +zi; break; } }
   });
 
+  // ---------- doors / windows / curtain walls (g5_openings.js); status key = sid (host wall for curtain parts) ----------
+  var frameMat = new THREE.MeshStandardMaterial({ color: 0xa7b0bd, metalness: 0.5, roughness: 0.4 });
+  var doorMat = new THREE.MeshStandardMaterial({ color: 0x9c7a5b, roughness: 0.7 });
+  var glassMat = new THREE.MeshStandardMaterial({ color: 0x7fb8e0, metalness: 0.1, roughness: 0.1, transparent: true, opacity: 0.45, side: THREE.DoubleSide, depthWrite: false });
+  var openDoneMat = new THREE.MeshStandardMaterial({ color: DONE, roughness: 0.6 });
+  var openDoneGlass = glassMat.clone(); openDoneGlass.color = DONE.clone();
+  var opens = [];
+  function openGeo(v, idx) {
+    var g = new THREE.BufferGeometry(), p = new Float32Array(v.length);
+    for (var k = 0; k < v.length; k += 3) { p[k] = v[k] / 1000; p[k + 1] = v[k + 2] / 1000; p[k + 2] = -v[k + 1] / 1000; }
+    g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingBox(); return g;
+  }
+  (window.G5_OPEN ? G5_OPEN.elems : []).forEach(function (e) {
+    var it = { e: e, parts: [] };
+    if (e.v.length) { var m = new THREE.Mesh(openGeo(e.v, e.i), e.g === 'door' ? doorMat : frameMat); m.castShadow = true; it.parts.push([m, false]); }
+    if (e.gv.length) it.parts.push([new THREE.Mesh(openGeo(e.gv, e.gi), glassMat), true]);
+    if (!it.parts.length) return;
+    it.parts.forEach(function (p) { scene.add(p[0]); });
+    var c = it.parts[0][0].geometry.boundingBox.getCenter(new THREE.Vector3()); it.zi = -1;
+    for (var zi in zoneBox) { var b = zoneBox[zi].clone().expandByVector(new THREE.Vector3(4, 50, 4)); if (b.containsPoint(c)) { it.zi = +zi; break; } }
+    opens.push(it);
+  });
+
   // ---------- state ----------
   var cats = [], catOn = {}, zone = -1, smode = 'all', cmode = 'status', selected = null, done = {};
   items.forEach(function (it) { if (it.e.g === 'rc' && cats.indexOf(it.e.cat) < 0) cats.push(it.e.cat); });
@@ -185,6 +210,11 @@
         var layer = e.g === 'steel' ? 'lSteel' : e.g === 'roof' ? 'lRoof' : 'lWall';
         it.mesh.visible = document.getElementById(layer).checked && (zone < 0 || it.zi === zone);
       }
+    });
+    opens.forEach(function (it) {
+      var d = Object.prototype.hasOwnProperty.call(done, String(it.e.sid));
+      var vis = document.getElementById('lOpen').checked && (zone < 0 || it.zi === zone) && (smode === 'all' || (smode === 'done') === d);
+      it.parts.forEach(function (p) { p[0].visible = vis; p[0].material = p[1] ? (d ? openDoneGlass : glassMat) : (d ? openDoneMat : (it.e.g === 'door' ? doorMat : frameMat)); });
     });
     stats();
   }
@@ -224,7 +254,7 @@
   document.getElementById('allOff').onclick = function () { setAll(false); };
   function seg(id, set) { var h = document.getElementById(id); [].forEach.call(h.children, function (b) { b.onclick = function () { [].forEach.call(h.children, function (x) { x.className = ''; }); b.className = 'on'; set(b.getAttribute('data-m')); apply(); }; }); }
   seg('smode', function (m) { smode = m; }); seg('cmode', function (m) { cmode = m; });
-  ['lSteel', 'lRoof', 'lWall', 'lEdge'].forEach(function (id) { document.getElementById(id).onchange = apply; });
+  ['lSteel', 'lRoof', 'lWall', 'lOpen', 'lEdge'].forEach(function (id) { document.getElementById(id).onchange = apply; });
 
   // ---------- camera ----------
   var viewDir = new THREE.Vector3(-1, 0.8, 1);
