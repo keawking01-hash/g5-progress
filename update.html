@@ -5,11 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>G5 อัปเดตความก้าวหน้า</title>
 <style>
-  :root { --bg:#eef1f5; --panel:#fff; --ink:#1d2330; --mute:#667085; --line:#d9dee7; --accent:#0b6bcb; --done:#2e9d5b; --sel:#f59e0b; }
+  :root { --bg:#eef1f5; --panel:#fff; --ink:#1d2330; --mute:#667085; --line:#d9dee7; --accent:#0b6bcb; --done:#2e9d5b; --sel:#f59e0b; --part:#4f8fd6; }
   * { box-sizing:border-box; }
   html,body { margin:0; height:100%; background:var(--bg); color:var(--ink); font:14px/1.4 "Segoe UI", Tahoma, "Leelawadee UI", sans-serif; overflow:hidden; }
-  #view { position:fixed; inset:0 0 0 340px; }
-  #panel { position:fixed; left:0; top:0; bottom:0; width:340px; background:var(--panel); border-right:1px solid var(--line); overflow-y:auto; padding:12px 12px 140px; }
+  #view { position:fixed; inset:0 0 0 360px; }
+  #panel { position:fixed; left:0; top:0; bottom:0; width:360px; background:var(--panel); border-right:1px solid var(--line); overflow-y:auto; padding:12px 12px 160px; }
   h1 { font-size:16px; margin:0; }
   .sub { color:var(--mute); font-size:12px; }
   h2 { font-size:12px; color:var(--mute); margin:12px 0 5px; font-weight:600; }
@@ -21,15 +21,22 @@
   .bar { height:8px; border-radius:4px; background:#e4e7ec; overflow:hidden; margin-top:3px; }
   .bar > i { display:block; height:100%; background:var(--done); }
   .kpi { display:flex; justify-content:space-between; font-weight:600; margin-top:8px; font-size:13px; }
-  #act { position:fixed; left:0; bottom:0; width:340px; background:#fff; border-top:1px solid var(--line); padding:10px 12px; box-shadow:0 -4px 14px rgba(0,0,0,.06); z-index:5; }
+  #act { position:fixed; left:0; bottom:0; width:360px; background:#fff; border-top:1px solid var(--line); padding:10px 12px; box-shadow:0 -4px 14px rgba(0,0,0,.06); z-index:5; }
   #act .row { display:flex; gap:6px; align-items:center; margin-top:6px; }
   #act input[type=date] { flex:1; padding:6px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+  #selList { max-height:30vh; overflow-y:auto; margin-top:4px; }
+  #selList table { width:100%; border-collapse:collapse; font-size:12px; }
+  #selList th { position:sticky; top:0; background:#f2f4f7; font-weight:600; color:var(--mute); text-align:right; padding:3px 4px; }
+  #selList th:first-child, #selList td:first-child { text-align:left; }
+  #selList td { padding:2px 4px; border-bottom:1px solid #eef0f3; text-align:right; font-variant-numeric:tabular-nums; }
+  #selList input { width:62px; padding:3px 4px; border:1px solid var(--line); border-radius:6px; font:inherit; text-align:right; }
+  #selList tr.tot td { font-weight:700; border-top:2px solid var(--line); }
   .go { flex:1; border:0; border-radius:8px; padding:10px; font:inherit; font-weight:700; color:#fff; cursor:pointer; }
-  .go.ok { background:var(--done); } .go.undo { background:#b54708; }
+  .go.ok { background:var(--done); } .go.undo { background:#b54708; flex:0 0 34%; }
   .go:disabled { opacity:.4; cursor:default; }
   #selInfo { font-weight:600; }
-  #tip { position:fixed; right:10px; top:10px; max-width:300px; background:rgba(255,255,255,.96); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12px; display:none; z-index:6; box-shadow:0 4px 14px rgba(0,0,0,.08); }
-  #legend { position:fixed; left:350px; bottom:10px; background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:8px; padding:5px 9px; font-size:12px; }
+  #tip { position:fixed; right:10px; top:10px; max-width:320px; background:rgba(255,255,255,.96); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12px; display:none; z-index:6; box-shadow:0 4px 14px rgba(0,0,0,.08); }
+  #legend { position:fixed; left:370px; bottom:10px; background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:8px; padding:5px 9px; font-size:12px; }
   #legend span { display:inline-flex; align-items:center; gap:4px; margin-right:10px; }
   .sw { width:12px; height:12px; border-radius:3px; display:inline-block; }
   #msg { position:fixed; left:50%; top:16px; transform:translateX(-50%); background:#1d2330; color:#fff; padding:8px 14px; border-radius:8px; display:none; z-index:9; max-width:90%; }
@@ -39,9 +46,10 @@
   @media (max-width: 760px) {
     #view { inset:0 0 46vh 0; }
     body.mini #view { bottom:118px; }
-    #panel { top:auto; width:100%; height:46vh; border-right:0; border-top:1px solid var(--line); border-radius:14px 14px 0 0; padding-bottom:130px; transition:height .2s; }
+    #panel { top:auto; width:100%; height:46vh; border-right:0; border-top:1px solid var(--line); border-radius:14px 14px 0 0; transition:height .2s; }
     body.mini #panel { height:118px; overflow:hidden; }
     #act { width:100%; }
+    #selList { max-height:22vh; }
     #legend { left:8px; top:8px; bottom:auto; }
     #toggle { display:block; position:absolute; right:10px; top:8px; }
     #tip { top:44px; left:8px; right:8px; max-width:none; }
@@ -63,8 +71,8 @@
   <h1>G5 อัปเดตความก้าวหน้า</h1>
   <div class="sub">แตะชิ้นส่วนเพื่อเลือก หรือกรองแล้วกด "เลือกทั้งหมดที่กรอง"</div>
   <div id="who"></div>
-  <div class="kpi"><span>คอนกรีตที่กรอง (ลบ.ม.)</span><span id="kVol"></span></div><div class="bar"><i id="bVol"></i></div>
-  <div class="kpi"><span>จำนวนชิ้นที่กรอง</span><span id="kCnt"></span></div><div class="bar"><i id="bCnt"></i></div>
+  <div class="kpi"><span>คอนกรีตที่กรอง เทแล้ว / ทั้งหมด (ลบ.ม.)</span><span id="kVol"></span></div><div class="bar"><i id="bVol"></i></div>
+  <div class="kpi"><span>จำนวนชิ้นที่กรอง เสร็จ / ทั้งหมด</span><span id="kCnt"></span></div><div class="bar"><i id="bCnt"></i></div>
   <h2>หมวดใหญ่</h2><div class="seg" id="fGroup"></div>
   <h2>หมวดย่อย (แตะเพื่อเปิด/ปิด)</h2><div class="seg" id="fSub"></div>
   <h2>โซน</h2><div class="seg" id="fZone"></div>
@@ -76,24 +84,27 @@
     <button class="btn" id="fit">ซูมไปที่ที่กรอง</button><button class="btn" id="ghost">ซ่อน/แสดงส่วนอื่น</button>
   </div>
   <p class="small" id="noGeo"></p>
-  <p class="small">สีเขียวเข้ม = เสร็จ (อยู่ใน Excel แล้ว) · เขียวอ่อน = ยืนยันแล้ว รอดึงเข้า Excel · ส้ม = ที่เลือก</p>
+  <p class="small">เสาแบ่งเป็นช่วงเท: เสาตอม่อ (ถึงใต้คานคอดิน) · จุดต่อเสา-คาน (เทพร้อมคาน) · เสาชั้น 1 (ถึงใต้คานชั้นถัดไป)<br>
+    คอนกรีตกรอกปริมาณที่เทในรอบนี้ได้ ชิ้นที่เทไม่ครบจะเป็นสีฟ้า และครบเมื่อยอดเทรวมเท่าปริมาณทั้งหมด</p>
 </div>
 <div id="act">
   <div id="selInfo">ยังไม่ได้เลือกชิ้นส่วน</div>
-  <div class="row"><span>วันที่เสร็จ</span><input type="date" id="date"></div>
-  <div class="row"><button class="go ok" id="doDone" disabled>✓ ยืนยันเสร็จ</button><button class="go undo" id="doUndo" disabled>↺ ยกเลิกเสร็จ</button></div>
+  <div id="selList"></div>
+  <div class="row"><span>วันที่</span><input type="date" id="date"></div>
+  <div class="row"><button class="go ok" id="doDone" disabled>✓ บันทึก</button><button class="go undo" id="doUndo" disabled>↺ ล้างสถานะ</button></div>
 </div>
-<div id="legend"><span><i class="sw" style="background:#2e9d5b"></i>เสร็จ</span><span><i class="sw" style="background:#9ad7b0"></i>รอดึงเข้า Excel</span><span><i class="sw" style="background:#cfd5de"></i>ยังไม่เสร็จ</span><span><i class="sw" style="background:#f59e0b"></i>เลือก</span></div>
+<div id="legend"><span><i class="sw" style="background:#2e9d5b"></i>เสร็จ</span><span><i class="sw" style="background:#9ad7b0"></i>รอดึงเข้า Excel</span><span><i class="sw" style="background:#4f8fd6"></i>เทบางส่วน</span><span><i class="sw" style="background:#cfd5de"></i>ยังไม่เริ่ม</span><span><i class="sw" style="background:#f59e0b"></i>เลือก</span></div>
 <div id="tip"></div>
 <div id="msg"></div>
 <script>
 (function () {
   var LIFF_ID = '2012992266-mPkYlKgR'; // LIFF app "G5 progress update" (LINE Login channel 2012992266)
   var EXEC = 'https://script.google.com/macros/s/AKfycbxK6iPF0Zu040b7DzC9ZdmTgmilWA9uvXeviddAJfY9S5VsfNaGMlx8-ca_fUHaq7C9/exec';
-  var M = window.G5_META, ZONES = ['ขาเข้า', 'ขาออก', 'ออฟฟิศ', 'ทางเดินเชื่อม'];
-  var C = { done: new THREE.Color('#2e9d5b'), pend: new THREE.Color('#9ad7b0'), sel: new THREE.Color('#f59e0b'),
+  var M = window.G5_META, ZONES = ['ขาเข้า', 'ขาออก', 'ออฟฟิศ', 'ทางเดินเชื่อม'], EPS = 0.005, LIST_MAX = 60;
+  var C = { done: new THREE.Color('#2e9d5b'), pend: new THREE.Color('#9ad7b0'), sel: new THREE.Color('#f59e0b'), part: new THREE.Color('#4f8fd6'),
     todo: [new THREE.Color('#cfd5de'), new THREE.Color('#aab4c3'), new THREE.Color('#e3c9b6'), new THREE.Color('#b9cde0')] };
   function $(id) { return document.getElementById(id); }
+  function f2(v) { return (Math.round(v * 100) / 100).toFixed(2); }
   function toast(t, ms) { var m = $('msg'); m.textContent = t; m.style.display = 'block'; clearTimeout(toast.h); toast.h = setTimeout(function () { m.style.display = 'none'; }, ms || 3500); }
 
   // ---------- scene ----------
@@ -106,56 +117,65 @@
   var sun = new THREE.DirectionalLight(0xffffff, 0.7); sun.position.set(-60, 120, 80); scene.add(sun);
   var grid = new THREE.GridHelper(400, 80, 0xc3c9d4, 0xdde1e8); grid.position.y = -1.59; scene.add(grid);
 
-  // shared materials: [state][group]; state 0 todo, 1 pending, 2 done, 3 selected, 4 ghost
+  // shared materials: [group][state]; state 0 todo, 1 pending, 2 done, 3 partly poured, 4 selected, 5 ghost
   function mat(c, op) { return new THREE.MeshLambertMaterial({ color: c, transparent: op < 1, opacity: op, depthWrite: op >= 1, side: THREE.DoubleSide }); }
-  var MATS = [0, 1, 2, 3].map(function (g) { return [mat(C.todo[g], 0.85), mat(C.pend, 1), mat(C.done, 1), mat(C.sel, 1), mat(0xb8bec8, 0.12)]; });
+  var MATS = [0, 1, 2, 3].map(function (g) { return [mat(C.todo[g], 0.85), mat(C.pend, 1), mat(C.done, 1), mat(C.part, 1), mat(C.sel, 1), mat(0xb8bec8, 0.12)]; });
 
-  // ---------- pieces (one per Revit ID; openings share their status id) ----------
-  var pieces = {}, list = [], meshes = [], bbox = new THREE.Box3();
+  // ---------- pieces: one per ID (Revit ID, or ID.n = pour segment of a column) ----------
+  var pieces = {}, list = [], meshes = [], bbox = new THREE.Box3(), splitBase = {};
+  Object.keys(M.split).forEach(function (id) { splitBase[M.ids[id][6]] = 1; });
   function geo(v, idx) {
     var g = new THREE.BufferGeometry(), p = new Float32Array(v.length);
     for (var k = 0; k < v.length; k += 3) { p[k] = v[k] / 1000; p[k + 1] = v[k + 2] / 1000; p[k + 2] = -v[k + 1] / 1000; }
     g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingBox(); return g;
   }
+  function segGeo(s) { // [z0, z1, x0, y0, x1, y1, round] mm -> box (or cylinder) in scene metres
+    var w = (s[4] - s[2]) / 1000, d = (s[5] - s[3]) / 1000, h = (s[1] - s[0]) / 1000;
+    var g = s[6] ? new THREE.CylinderGeometry(w / 2, w / 2, h, 24) : new THREE.BoxGeometry(w, h, d);
+    g.translate((s[2] + s[4]) / 2000, (s[0] + s[1]) / 2000, -(s[3] + s[5]) / 2000); g.computeBoundingBox(); return g;
+  }
   function piece(id) {
     id = String(id);
     if (pieces[id]) return pieces[id];
     var m = M.ids[id]; if (!m) return null;
-    var p = { id: id, g: m[0], s: m[1], z: m[2], bay: m[3], t: M.types[m[4]], meshes: [], vol: 0, loc: '' };
+    var p = { id: id, g: m[0], s: m[1], z: m[2], bay: m[3], t: M.types[m[4]], vol: m[5], base: m[6], meshes: [] };
     pieces[id] = p; list.push(p); return p;
   }
-  function addMesh(id, v, idx, extra) {
-    var p = piece(id); if (!p || !v.length) return;
-    var mesh = new THREE.Mesh(geo(v, idx), MATS[p.g][0]); mesh.userData.p = p; scene.add(mesh); p.meshes.push(mesh); meshes.push(mesh);
-    bbox.union(mesh.geometry.boundingBox);
-    if (extra) { p.vol = extra.vol || 0; p.loc = extra.loc || ''; }
+  function addGeo(id, g) {
+    var p = piece(id); if (!p) return;
+    var mesh = new THREE.Mesh(g, MATS[p.g][0]); mesh.userData.p = p; scene.add(mesh); p.meshes.push(mesh); meshes.push(mesh);
+    bbox.union(g.boundingBox);
   }
-  G5_MODEL.elems.forEach(function (e) { if (e.g !== 'wall') addMesh(e.id, e.v, e.i, e.g === 'rc' ? e : null); });
-  (window.G5_EXTRA ? G5_EXTRA.elems : []).forEach(function (e) { addMesh(e.id, e.v, e.i); });
-  (window.G5_OPEN ? G5_OPEN.elems : []).forEach(function (e) { addMesh(e.sid, e.v, e.i); if (e.gv.length) addMesh(e.sid, e.gv, e.gi); });
+  G5_MODEL.elems.forEach(function (e) { if (e.g !== 'wall' && !splitBase[e.id] && e.v.length) addGeo(e.id, geo(e.v, e.i)); });
+  Object.keys(M.split).forEach(function (id) { addGeo(id, segGeo(M.split[id])); });
+  (window.G5_EXTRA ? G5_EXTRA.elems : []).forEach(function (e) { if (e.v.length) addGeo(e.id, geo(e.v, e.i)); });
+  (window.G5_OPEN ? G5_OPEN.elems : []).forEach(function (e) { if (e.v.length) addGeo(e.sid, geo(e.v, e.i)); if (e.gv.length) addGeo(e.sid, geo(e.gv, e.gi)); });
   Object.keys(M.ids).forEach(piece); // pieces with no geometry (sanitary ware, ceilings ...) are still selectable by filter
 
-  // ---------- status: Excel (g5_status.js) overlaid by confirmations not yet pulled (?f=prog) ----------
+  // ---------- status: Excel ✓ (g5_status.js, by Revit ID) + confirmations from the page (?f=prog: [done, date, m3]) ----------
   var excel = (window.G5_STATUS && G5_STATUS.done) || {}, online = {};
-  function state(p) {
+  function inExcel(p) { return Object.prototype.hasOwnProperty.call(excel, p.base); }
+  function state(p) { // 0 not started, 1 done (not yet in Excel), 2 done, 3 partly poured
     var o = online[p.id];
-    if (o && (o[0] === 1) !== Object.prototype.hasOwnProperty.call(excel, p.id)) return o[0] === 1 ? 1 : 0; // differs from Excel = waiting to be pulled
-    return Object.prototype.hasOwnProperty.call(excel, p.id) ? 2 : 0;
+    if (o) return o[0] === 1 ? (inExcel(p) ? 2 : 1) : o[2] > 0 ? 3 : 0; // done=0 and no m3 = cleared
+    return inExcel(p) ? 2 : 0;
   }
+  function poured(p) { var st = state(p); return st === 1 || st === 2 ? p.vol : st === 3 ? Math.min(online[p.id][2], p.vol) : 0; }
   function loadOnline() {
     fetch(EXEC + '?f=prog').then(function (r) { return r.json(); }).then(function (j) { online = j || {}; apply(); })
       .catch(function () { toast('โหลดสถานะออนไลน์ไม่ได้ แสดงเฉพาะสถานะจาก Excel'); });
   }
 
   // ---------- filters ----------
-  var F = { g: -1, subOff: {}, z: -1, bay: 0, st: 'all' }, ghost = true, sel = {};
+  var F = { g: -1, subOff: {}, z: -1, bay: 0, st: 'all' }, ghost = true, sel = {}, round = {};
   M.subs.forEach(function (s, i) { if (/ฉาบปูน|หลังคาเมทัลชีท/.test(s[1])) F.subOff[i] = true; }); // they cover the pieces under them
+  var STAT = { all: null, todo: [0], part: [3], done: [1, 2] };
   function inFilter(p) {
     if (F.g >= 0 && p.g !== F.g) return false;
     if (F.subOff[p.s]) return false;
     if (F.z >= 0 && p.z !== F.z) return false;
     if (F.bay && p.bay !== F.bay) return false;
-    if (F.st !== 'all' && (state(p) > 0) !== (F.st === 'done')) return false;
+    if (STAT[F.st] && STAT[F.st].indexOf(state(p)) < 0) return false;
     return true;
   }
   function segBtns(host, items, on, click) {
@@ -170,31 +190,57 @@
       function (v) { F.g = v; if (v !== 0) F.bay = 0; apply(); });
     var subs = [], cnt = {};
     list.forEach(function (p) { cnt[p.s] = (cnt[p.s] || 0) + 1; });
-    M.subs.forEach(function (s, i) { if (F.g < 0 || s[0] === F.g) subs.push([i, s[1] + '<span class="n">' + (cnt[i] || 0) + '</span>']); });
+    M.subs.forEach(function (s, i) { if (cnt[i] && (F.g < 0 || s[0] === F.g)) subs.push([i, s[1] + '<span class="n">' + cnt[i] + '</span>']); });
     segBtns($('fSub'), subs, function (v) { return !F.subOff[v]; }, function (v) { F.subOff[v] = !F.subOff[v]; apply(); });
     segBtns($('fZone'), [[-1, 'ทั้งหมด']].concat(ZONES.map(function (z, i) { return [i, z]; })), function (v) { return F.z === v; }, function (v) { F.z = v; apply(); fit(); });
     $('bayBox').style.display = F.g === 0 ? '' : 'none';
     segBtns($('fBay'), [[0, 'ทั้งหมด'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], function (v) { return F.bay === v; }, function (v) { F.bay = v; apply(); });
-    segBtns($('fStat'), [['all', 'ทั้งหมด'], ['todo', 'ยังไม่เสร็จ'], ['done', 'เสร็จแล้ว']], function (v) { return F.st === v; }, function (v) { F.st = v; apply(); });
+    segBtns($('fStat'), [['all', 'ทั้งหมด'], ['todo', 'ยังไม่เริ่ม'], ['part', 'เทบางส่วน'], ['done', 'เสร็จแล้ว']], function (v) { return F.st === v; }, function (v) { F.st = v; apply(); });
+  }
+
+  // ---------- selection list: concrete m3 per piece (total / poured / this round) ----------
+  function selPieces() { return Object.keys(sel).map(function (id) { return pieces[id]; }); }
+  function thisRound(p) { return Object.prototype.hasOwnProperty.call(round, p.id) ? round[p.id] : Math.max(0, p.vol - poured(p)); }
+  function drawSel() {
+    var ps = selPieces(), k = ps.length;
+    var rc = ps.filter(function (p) { return p.g === 0; }).sort(function (a, b) { return a.s - b.s || a.z - b.z || a.bay - b.bay || (a.id < b.id ? -1 : 1); });
+    $('selInfo').textContent = k ? 'เลือกแล้ว ' + k + ' ชิ้น' + (rc.length ? ' (คอนกรีต ' + rc.length + ' ชิ้น)' : '') : 'ยังไม่ได้เลือกชิ้นส่วน';
+    $('doDone').disabled = $('doUndo').disabled = !k;
+    var h = '', T = 0, P = 0, R = 0;
+    if (rc.length) {
+      h = '<table><tr><th>ชิ้นส่วน</th><th>ทั้งหมด</th><th>เทแล้ว</th><th>เทรอบนี้</th></tr>';
+      rc.forEach(function (p, i) {
+        var pv = poured(p), r = thisRound(p); T += p.vol; P += pv; R += r;
+        if (i < LIST_MAX) h += '<tr><td>' + esc(M.subs[p.s][1]) + ' ' + esc(ZONES[p.z] || '') + (p.bay ? ' ช่อง ' + p.bay : '') + '<br><span class="small">' + esc(p.t) + '</span></td><td>' + f2(p.vol) +
+          '</td><td>' + f2(pv) + '</td><td><input type="number" min="0" step="0.01" inputmode="decimal" data-id="' + p.id + '" value="' + f2(r) + '"></td></tr>';
+      });
+      if (rc.length > LIST_MAX) h += '<tr><td colspan="4" class="small">แสดง ' + LIST_MAX + ' ชิ้นแรก ชิ้นที่เหลือใช้ปริมาณคงเหลือทั้งหมด</td></tr>';
+      h += '<tr class="tot"><td>รวม (ลบ.ม.)</td><td>' + f2(T) + '</td><td>' + f2(P) + '</td><td id="sumR">' + f2(R) + '</td></tr></table>';
+    }
+    $('selList').innerHTML = h;
+    [].forEach.call($('selList').querySelectorAll('input'), function (inp) {
+      inp.oninput = function () {
+        var v = parseFloat(inp.value); round[inp.dataset.id] = v >= 0 ? v : 0;
+        $('sumR').textContent = f2(rc.reduce(function (a, p) { return a + thisRound(p); }, 0));
+      };
+    });
+    $('panel').style.paddingBottom = ($('act').offsetHeight + 16) + 'px';
   }
 
   // ---------- draw ----------
   function apply() {
     var n = 0, nd = 0, v = 0, vd = 0, noGeo = 0;
     list.forEach(function (p) {
-      var f = inFilter(p), st = state(p), s = sel[p.id] ? 3 : st;
-      if (f) { n++; if (st) nd++; if (p.g === 0) { v += p.vol; if (st) vd += p.vol; } if (!p.meshes.length) noGeo++; }
-      p.meshes.forEach(function (m) { m.material = MATS[p.g][f || sel[p.id] ? s : 4]; m.visible = f || sel[p.id] || ghost; });
+      var f = inFilter(p), st = state(p), s = sel[p.id] ? 4 : st;
+      if (f) { n++; if (st === 1 || st === 2) nd++; if (p.g === 0) { v += p.vol; vd += poured(p); } if (!p.meshes.length) noGeo++; }
+      p.meshes.forEach(function (m) { m.material = MATS[p.g][f || sel[p.id] ? s : 5]; m.visible = f || sel[p.id] || ghost; });
     });
     $('kCnt').textContent = nd + ' / ' + n + ' (' + (n ? (100 * nd / n).toFixed(1) : 0) + '%)';
     $('bCnt').style.width = (n ? 100 * nd / n : 0) + '%';
-    $('kVol').textContent = v ? vd.toFixed(1) + ' / ' + v.toFixed(1) + ' (' + (100 * vd / v).toFixed(1) + '%)' : '-';
+    $('kVol').textContent = v ? f2(vd) + ' / ' + f2(v) + ' (' + (100 * vd / v).toFixed(1) + '%)' : '-';
     $('bVol').style.width = (v ? 100 * vd / v : 0) + '%';
     $('noGeo').textContent = noGeo ? 'ในที่กรองมี ' + noGeo + ' ชิ้นที่ไม่มีรูปทรงในโมเดล (เลือกได้ด้วย "เลือกทั้งหมดที่กรอง")' : '';
-    var k = Object.keys(sel).length;
-    $('selInfo').textContent = k ? 'เลือกแล้ว ' + k + ' ชิ้น' : 'ยังไม่ได้เลือกชิ้นส่วน';
-    $('doDone').disabled = $('doUndo').disabled = !k;
-    drawFilters();
+    drawFilters(); drawSel();
   }
 
   // ---------- camera ----------
@@ -220,23 +266,23 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
   function showTip(p) {
     var t = $('tip'); if (!p) { t.style.display = 'none'; return; }
-    var st = state(p), when = st === 2 ? excel[p.id] : online[p.id] ? online[p.id][1] : '';
+    var st = state(p), o = online[p.id], when = o ? o[1] : st === 2 ? excel[p.base] : '';
     t.innerHTML = '<b>' + esc(M.subs[p.s][1]) + '</b> · ' + esc(ZONES[p.z] || '-') + (p.bay ? ' · ช่อง ' + p.bay : '') + '<br>' + esc(p.t) +
-      (p.loc ? '<br>' + esc(p.loc) : '') + (p.vol ? '<br>คอนกรีต ' + p.vol.toFixed(2) + ' ลบ.ม.' : '') +
-      '<br>' + ['ยังไม่เสร็จ', 'ยืนยันแล้ว ' + esc(when) + ' (รอดึงเข้า Excel)', 'เสร็จ ' + esc(when)][st] + ' · ID ' + p.id;
+      (p.g === 0 ? '<br>คอนกรีต ทั้งหมด ' + f2(p.vol) + ' · เทแล้ว ' + f2(poured(p)) + ' · คงเหลือ ' + f2(Math.max(0, p.vol - poured(p))) + ' ลบ.ม.' : '') +
+      '<br>' + ['ยังไม่เริ่ม', 'เสร็จ ' + esc(when) + ' (รอดึงเข้า Excel)', 'เสร็จ ' + esc(when), 'เทบางส่วน ล่าสุด ' + esc(when)][st] + ' · ID ' + p.id;
     t.style.display = 'block';
   }
   renderer.domElement.addEventListener('pointerdown', function (ev) { downAt = [ev.clientX, ev.clientY]; });
   renderer.domElement.addEventListener('pointerup', function (ev) {
     if (!downAt || Math.abs(ev.clientX - downAt[0]) + Math.abs(ev.clientY - downAt[1]) > 6) return;
     var p = pick(ev); showTip(p); if (!p) return;
-    if (sel[p.id]) delete sel[p.id]; else sel[p.id] = 1;
+    if (sel[p.id]) { delete sel[p.id]; delete round[p.id]; } else sel[p.id] = 1;
     apply();
   });
 
   // ---------- tools ----------
   $('selAll').onclick = function () { list.forEach(function (p) { if (inFilter(p)) sel[p.id] = 1; }); apply(); };
-  $('selNone').onclick = function () { sel = {}; showTip(null); apply(); };
+  $('selNone').onclick = function () { sel = {}; round = {}; showTip(null); apply(); };
   $('fit').onclick = fit;
   $('ghost').onclick = function () { ghost = !ghost; apply(); };
   $('toggle').onclick = function () { document.body.classList.toggle('mini'); resize(); };
@@ -244,28 +290,39 @@
 
   // ---------- LINE login + confirm ----------
   var ready = false;
-  if (window.liff && LIFF_ID) {
+  if (window.liff && LIFF_ID && location.protocol === 'https:') { // local http preview = view only
     liff.init({ liffId: LIFF_ID }).then(function () {
       if (!liff.isLoggedIn()) return liff.login({ redirectUri: location.href });
       ready = true; var t = liff.getDecodedIDToken(); $('who').textContent = 'ผู้ยืนยัน: ' + (t && t.name || '');
     }).catch(function (e) { toast('เข้าสู่ระบบ LINE ไม่ได้: ' + e.message, 6000); });
   } else $('who').textContent = 'ดูอย่างเดียว (ยังไม่ได้เชื่อม LINE)';
-  function send(done) {
-    var ids = Object.keys(sel);
-    if (!ready) return toast('ต้องเปิดลิงก์นี้จาก LINE ก่อนจึงยืนยันได้', 5000);
+  function send(undo) {
+    var ps = selPieces(), items = [], m3 = 0, nDone = 0, nPart = 0;
+    if (!ready) return toast('ต้องเปิดลิงก์นี้จาก LINE ก่อนจึงบันทึกได้', 5000);
     if (!$('date').value) return toast('ใส่วันที่ก่อน');
-    if (!confirm((done ? 'ยืนยันเสร็จ ' : 'ยกเลิกเสร็จ ') + ids.length + ' ชิ้น วันที่ ' + $('date').value + ' ?')) return;
+    ps.forEach(function (p) {
+      if (undo) return items.push({ id: p.id });
+      if (p.g !== 0) { nDone++; return items.push({ id: p.id, vol: 0, done: true }); }
+      var r = Math.round(thisRound(p) * 10000) / 10000, done = poured(p) + r >= p.vol - EPS;
+      if (r <= 0 && !done) return; // nothing poured on this piece this round
+      m3 += r; if (done) nDone++; else nPart++;
+      items.push({ id: p.id, vol: r, done: done });
+    });
+    if (!items.length) return toast('ยังไม่มีปริมาณที่เทในรอบนี้');
+    var q = undo ? 'ล้างสถานะ ' + items.length + ' ชิ้น (กลับเป็นยังไม่เริ่ม)' :
+      'บันทึกวันที่ ' + $('date').value + '\nเสร็จ ' + nDone + ' ชิ้น' + (nPart ? ', เทบางส่วน ' + nPart + ' ชิ้น' : '') + (m3 ? '\nคอนกรีตรอบนี้ ' + f2(m3) + ' ลบ.ม.' : '');
+    if (!confirm(q + ' ?')) return;
     $('doDone').disabled = $('doUndo').disabled = true; toast('กำลังส่ง...', 20000);
     fetch(EXEC + '?f=prog', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ idToken: liff.getIDToken(), date: $('date').value, done: done, ids: ids }) })
+      body: JSON.stringify({ idToken: liff.getIDToken(), date: $('date').value, undo: undo, items: items }) })
       .then(function (r) { return r.json(); }).then(function (j) {
         if (!j.ok) { toast(j.error || 'ส่งไม่สำเร็จ', 6000); apply(); return; }
-        ids.forEach(function (id) { online[id] = [done ? 1 : 0, $('date').value]; });
-        sel = {}; showTip(null); apply(); toast('บันทึกแล้ว ' + j.n + ' ชิ้น');
+        items.forEach(function (x) { var o = online[x.id]; online[x.id] = undo ? [0, $('date').value, 0] : [x.done ? 1 : 0, $('date').value, (o ? o[2] : 0) + x.vol]; });
+        sel = {}; round = {}; showTip(null); apply(); toast('บันทึกแล้ว ' + j.n + ' ชิ้น');
       }).catch(function (e) { toast('ส่งไม่สำเร็จ: ' + e.message, 6000); apply(); });
   }
-  $('doDone').onclick = function () { send(true); };
-  $('doUndo').onclick = function () { send(false); };
+  $('doDone').onclick = function () { send(false); };
+  $('doUndo').onclick = function () { send(true); };
 
   // ---------- loop ----------
   function resize() { var w = host.clientWidth, h = host.clientHeight; renderer.setSize(w, h); camera.aspect = w / h; camera.updateProjectionMatrix(); }
