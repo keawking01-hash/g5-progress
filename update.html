@@ -62,7 +62,7 @@
 <script src="g5_extra.js"></script>
 <script src="g5_more.js"></script>
 <script src="g5_status.js"></script>
-<script src="g5_meta.js"></script>
+<script src="g5_meta.js?v=20261204c"></script>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
 </head>
 <body>
@@ -70,13 +70,13 @@
 <div id="panel">
   <button class="btn" id="toggle">ย่อ/ขยาย</button>
   <h1>G5 อัปเดตความก้าวหน้า</h1>
-  <div class="sub">แตะชิ้นส่วนเพื่อเลือก หรือกรองแล้วกด "เลือกทั้งหมดที่กรอง"</div>
+  <div class="sub">เลือก 1) โซน 2) หมวดใหญ่ 3) หมวดย่อย แล้วแตะชิ้นส่วน หรือกด "เลือกทั้งหมดที่กรอง"</div>
   <div id="who"></div>
-  <div class="kpi"><span>คอนกรีตที่กรอง เทแล้ว / ทั้งหมด (ลบ.ม.)</span><span id="kVol"></span></div><div class="bar"><i id="bVol"></i></div>
+  <div class="kpi"><span id="lVol">ปริมาณที่กรอง ทำแล้ว / ทั้งหมด</span><span id="kVol"></span></div><div class="bar"><i id="bVol"></i></div>
   <div class="kpi"><span>จำนวนชิ้นที่กรอง เสร็จ / ทั้งหมด</span><span id="kCnt"></span></div><div class="bar"><i id="bCnt"></i></div>
-  <h2>หมวดใหญ่</h2><div class="seg" id="fGroup"></div>
-  <h2>หมวดย่อย (แตะเพื่อเปิด/ปิด)</h2><div class="seg" id="fSub"></div>
-  <h2>โซน</h2><div class="seg" id="fZone"></div>
+  <h2>1) โซน</h2><div class="seg" id="fZone"></div>
+  <div id="gBox"><h2>2) หมวดใหญ่</h2><div class="seg" id="fGroup"></div></div>
+  <div id="sBox"><h2>3) หมวดย่อย</h2><div class="seg" id="fSub"></div></div>
   <div id="bayBox"><h2>ช่อง (เฉพาะ คสล.)</h2><div class="seg" id="fBay"></div></div>
   <h2>สถานะ</h2><div class="seg" id="fStat"></div>
   <h2>เครื่องมือ</h2>
@@ -86,7 +86,7 @@
   </div>
   <p class="small" id="noGeo"></p>
   <p class="small">เสาแบ่งเป็นช่วงเท: เสาตอม่อ (ถึงใต้คานคอดิน) · จุดต่อเสา-คาน (เทพร้อมคาน) · เสาชั้น 1 (ถึงใต้คานชั้นถัดไป)<br>
-    คอนกรีตกรอกปริมาณที่เทในรอบนี้ได้ ชิ้นที่เทไม่ครบจะเป็นสีฟ้า และครบเมื่อยอดเทรวมเท่าปริมาณทั้งหมด</p>
+    ทุกงานกรอกปริมาณที่ทำในรอบนี้ได้ (คอนกรีต ลบ.ม. งานอื่นตามหน่วยของงาน) ชิ้นที่ทำไม่ครบจะเป็นสีฟ้า และเสร็จเมื่อยอดรวมเท่าปริมาณทั้งหมด</p>
 </div>
 <div id="act">
   <div id="selInfo">ยังไม่ได้เลือกชิ้นส่วน</div>
@@ -94,7 +94,7 @@
   <div class="row"><span>วันที่</span><input type="date" id="date"></div>
   <div class="row"><button class="go ok" id="doDone" disabled>✓ บันทึก</button><button class="go undo" id="doUndo" disabled>↺ ล้างสถานะ</button></div>
 </div>
-<div id="legend"><span><i class="sw" style="background:#2e9d5b"></i>เสร็จ</span><span><i class="sw" style="background:#9ad7b0"></i>รอดึงเข้า Excel</span><span><i class="sw" style="background:#4f8fd6"></i>เทบางส่วน</span><span><i class="sw" style="background:#cfd5de"></i>ยังไม่เริ่ม</span><span><i class="sw" style="background:#f59e0b"></i>เลือก</span></div>
+<div id="legend"><span><i class="sw" style="background:#2e9d5b"></i>เสร็จ</span><span><i class="sw" style="background:#9ad7b0"></i>รอดึงเข้า Excel</span><span><i class="sw" style="background:#4f8fd6"></i>ทำบางส่วน</span><span><i class="sw" style="background:#cfd5de"></i>ยังไม่เริ่ม</span><span><i class="sw" style="background:#f59e0b"></i>เลือก</span></div>
 <div id="tip"></div>
 <div id="msg"></div>
 <script>
@@ -139,7 +139,7 @@
     id = String(id);
     if (pieces[id]) return pieces[id];
     var m = M.ids[id]; if (!m) return null;
-    var p = { id: id, g: m[0], s: m[1], z: m[2], bay: m[3], t: M.types[m[4]], vol: m[5], base: m[6], meshes: [] };
+    var p = { id: id, g: m[0], s: m[1], z: m[2], bay: m[3], t: M.types[m[4]], vol: m[5], base: m[6], u: M.units ? M.units[m[7]] : 'ลบ.ม.', meshes: [] };
     pieces[id] = p; list.push(p); return p;
   }
   function addGeo(id, g) {
@@ -169,13 +169,14 @@
   }
 
   // ---------- filters ----------
-  var F = { g: -1, subOff: {}, z: -1, bay: 0, st: 'all' }, ghost = true, sel = {}, round = {};
-  M.subs.forEach(function (s, i) { if (/ฉาบปูน|หลังคาเมทัลชีท/.test(s[1])) F.subOff[i] = true; }); // they cover the pieces under them
+  // order: zone, then group, then sub group; nothing is filtered in (or pickable) before a zone is chosen
+  var F = { g: -1, s: -1, z: -1, bay: 0, st: 'all' }, ghost = true, sel = {}, round = {}, HIDE = {};
+  M.subs.forEach(function (s, i) { if (/ฉาบปูน|หลังคาเมทัลชีท/.test(s[1])) HIDE[i] = true; }); // they cover the pieces under them: shown only when chosen
   var STAT = { all: null, todo: [0], part: [3], done: [1, 2] };
   function inFilter(p) {
+    if (F.z < 0 || p.z !== F.z) return false;
     if (F.g >= 0 && p.g !== F.g) return false;
-    if (F.subOff[p.s]) return false;
-    if (F.z >= 0 && p.z !== F.z) return false;
+    if (F.s >= 0 ? p.s !== F.s : HIDE[p.s]) return false;
     if (F.bay && p.bay !== F.bay) return false;
     if (STAT[F.st] && STAT[F.st].indexOf(state(p)) < 0) return false;
     return true;
@@ -188,57 +189,67 @@
     });
   }
   function drawFilters() {
-    segBtns($('fGroup'), [[-1, 'ทั้งหมด']].concat(M.groups.map(function (g, i) { return [i, g]; })), function (v) { return F.g === v; },
-      function (v) { F.g = v; if (v !== 0) F.bay = 0; apply(); });
-    var subs = [], cnt = {};
-    list.forEach(function (p) { cnt[p.s] = (cnt[p.s] || 0) + 1; });
-    M.subs.forEach(function (s, i) { if (cnt[i] && (F.g < 0 || s[0] === F.g)) subs.push([i, s[1] + '<span class="n">' + cnt[i] + '</span>']); });
-    segBtns($('fSub'), subs, function (v) { return !F.subOff[v]; }, function (v) { F.subOff[v] = !F.subOff[v]; apply(); });
-    segBtns($('fZone'), [[-1, 'ทั้งหมด']].concat(ZONES.map(function (z, i) { return [i, z]; })), function (v) { return F.z === v; }, function (v) { F.z = v; apply(); fit(); });
+    var zc = {}, gc = {}, sc = {};
+    list.forEach(function (p) { zc[p.z] = (zc[p.z] || 0) + 1; if (p.z === F.z) { gc[p.g] = (gc[p.g] || 0) + 1; if (p.g === F.g) sc[p.s] = (sc[p.s] || 0) + 1; } });
+    function n(c) { return '<span class="n">' + (c || 0) + '</span>'; }
+    segBtns($('fZone'), ZONES.map(function (z, i) { return [i, z + n(zc[i])]; }), function (v) { return F.z === v; },
+      function (v) { F.z = v; F.g = -1; F.s = -1; F.bay = 0; apply(); fit(); });
+    $('gBox').style.display = F.z >= 0 ? '' : 'none';
+    segBtns($('fGroup'), M.groups.map(function (g, i) { return [i, g + n(gc[i])]; }).filter(function (x) { return gc[x[0]]; }), function (v) { return F.g === v; },
+      function (v) { F.g = v; F.s = -1; F.bay = 0; apply(); fit(); });
+    $('sBox').style.display = F.g >= 0 ? '' : 'none';
+    var subs = [[-1, 'ทั้งหมด']];
+    M.subs.forEach(function (s, i) { if (sc[i]) subs.push([i, s[1] + n(sc[i])]); });
+    segBtns($('fSub'), subs, function (v) { return F.s === v; }, function (v) { F.s = v; apply(); fit(); });
     $('bayBox').style.display = F.g === 0 ? '' : 'none';
     segBtns($('fBay'), [[0, 'ทั้งหมด'], [1, '1'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']], function (v) { return F.bay === v; }, function (v) { F.bay = v; apply(); });
-    segBtns($('fStat'), [['all', 'ทั้งหมด'], ['todo', 'ยังไม่เริ่ม'], ['part', 'เทบางส่วน'], ['done', 'เสร็จแล้ว']], function (v) { return F.st === v; }, function (v) { F.st = v; apply(); });
+    segBtns($('fStat'), [['all', 'ทั้งหมด'], ['todo', 'ยังไม่เริ่ม'], ['part', 'ทำบางส่วน'], ['done', 'เสร็จแล้ว']], function (v) { return F.st === v; }, function (v) { F.st = v; apply(); });
   }
 
-  // ---------- selection list: concrete m3 per piece (total / poured / this round) ----------
+  // ---------- selection list: every piece with its quantity (total / done / this round) in its own unit ----------
   function selPieces() { return Object.keys(sel).map(function (id) { return pieces[id]; }); }
   function thisRound(p) { return Object.prototype.hasOwnProperty.call(round, p.id) ? round[p.id] : Math.max(0, p.vol - poured(p)); }
+  function sumBy(ps, fn) { var o = {}; ps.forEach(function (p) { o[p.u] = (o[p.u] || 0) + fn(p); }); return o; }
   function drawSel() {
-    var ps = selPieces(), k = ps.length;
-    var rc = ps.filter(function (p) { return p.g === 0; }).sort(function (a, b) { return a.s - b.s || a.z - b.z || a.bay - b.bay || (a.id < b.id ? -1 : 1); });
-    $('selInfo').textContent = k ? 'เลือกแล้ว ' + k + ' ชิ้น' + (rc.length ? ' (คอนกรีต ' + rc.length + ' ชิ้น)' : '') : 'ยังไม่ได้เลือกชิ้นส่วน';
+    var ps = selPieces().sort(function (a, b) { return a.g - b.g || a.s - b.s || a.z - b.z || a.bay - b.bay || (a.id < b.id ? -1 : 1); }), k = ps.length;
+    $('selInfo').textContent = k ? 'เลือกแล้ว ' + k + ' ชิ้น' : (F.z < 0 ? 'เลือกโซนก่อน แล้วแตะชิ้นส่วน' : 'ยังไม่ได้เลือกชิ้นส่วน');
     $('doDone').disabled = $('doUndo').disabled = !k;
-    var h = '', T = 0, P = 0, R = 0;
-    if (rc.length) {
-      h = '<table><tr><th>ชิ้นส่วน</th><th>ทั้งหมด</th><th>เทแล้ว</th><th>เทรอบนี้</th></tr>';
-      rc.forEach(function (p, i) {
-        var pv = poured(p), r = thisRound(p); T += p.vol; P += pv; R += r;
-        if (i < LIST_MAX) h += '<tr><td>' + esc(M.subs[p.s][1]) + ' ' + esc(ZONES[p.z] || '') + (p.bay ? ' ช่อง ' + p.bay : '') + '<br><span class="small">' + esc(p.t) + '</span></td><td>' + f2(p.vol) +
-          '</td><td>' + f2(pv) + '</td><td><input type="number" min="0" step="0.01" inputmode="decimal" data-id="' + p.id + '" value="' + f2(r) + '"></td></tr>';
+    var h = '';
+    if (k) {
+      h = '<table><tr><th>ชิ้นส่วน</th><th>ทั้งหมด</th><th>ทำแล้ว</th><th>รอบนี้</th></tr>';
+      ps.forEach(function (p, i) {
+        if (i < LIST_MAX) h += '<tr><td>' + esc(M.subs[p.s][1]) + (p.bay ? ' ช่อง ' + p.bay : '') + '<br><span class="small">' + esc(p.t) + '</span></td><td>' + f2(p.vol) + '<br><span class="small">' + esc(p.u) + '</span>' +
+          '</td><td>' + f2(poured(p)) + '</td><td><input type="number" min="0" step="0.01" inputmode="decimal" data-id="' + p.id + '" value="' + f2(thisRound(p)) + '"></td></tr>';
       });
-      if (rc.length > LIST_MAX) h += '<tr><td colspan="4" class="small">แสดง ' + LIST_MAX + ' ชิ้นแรก ชิ้นที่เหลือใช้ปริมาณคงเหลือทั้งหมด</td></tr>';
-      h += '<tr class="tot"><td>รวม (ลบ.ม.)</td><td>' + f2(T) + '</td><td>' + f2(P) + '</td><td id="sumR">' + f2(R) + '</td></tr></table>';
+      if (k > LIST_MAX) h += '<tr><td colspan="4" class="small">แสดง ' + LIST_MAX + ' ชิ้นแรก ชิ้นที่เหลือใช้ปริมาณคงเหลือทั้งหมด</td></tr>';
+      var T = sumBy(ps, function (p) { return p.vol; }), P = sumBy(ps, poured);
+      Object.keys(T).forEach(function (u, j) {
+        h += '<tr class="tot"><td>รวม (' + esc(u) + ')</td><td>' + f2(T[u]) + '</td><td>' + f2(P[u]) + '</td><td class="sumR" data-u="' + esc(u) + '"></td></tr>';
+      });
+      h += '</table>';
     }
     $('selList').innerHTML = h;
+    function sums() { var R = sumBy(ps, thisRound); [].forEach.call($('selList').querySelectorAll('.sumR'), function (td) { td.textContent = f2(R[td.dataset.u] || 0); }); }
     [].forEach.call($('selList').querySelectorAll('input'), function (inp) {
-      inp.oninput = function () {
-        var v = parseFloat(inp.value); round[inp.dataset.id] = v >= 0 ? v : 0;
-        $('sumR').textContent = f2(rc.reduce(function (a, p) { return a + thisRound(p); }, 0));
-      };
+      inp.oninput = function () { var v = parseFloat(inp.value); round[inp.dataset.id] = v >= 0 ? v : 0; sums(); };
     });
+    sums();
     $('panel').style.paddingBottom = ($('act').offsetHeight + 16) + 'px';
   }
 
   // ---------- draw ----------
   function apply() {
-    var n = 0, nd = 0, v = 0, vd = 0, noGeo = 0;
+    var n = 0, nd = 0, noGeo = 0, fl = [];
     list.forEach(function (p) {
       var f = inFilter(p), st = state(p), s = sel[p.id] ? 4 : st;
-      if (f) { n++; if (st === 1 || st === 2) nd++; if (p.g === 0) { v += p.vol; vd += poured(p); } if (!p.meshes.length) noGeo++; }
+      if (f) { n++; fl.push(p); if (st === 1 || st === 2) nd++; if (!p.meshes.length) noGeo++; }
       p.meshes.forEach(function (m) { m.material = MATS[p.g][f || sel[p.id] ? s : 5]; m.visible = f || sel[p.id] || ghost; });
     });
     $('kCnt').textContent = nd + ' / ' + n + ' (' + (n ? (100 * nd / n).toFixed(1) : 0) + '%)';
     $('bCnt').style.width = (n ? 100 * nd / n : 0) + '%';
+    var T = sumBy(fl, function (p) { return p.vol; }), us = Object.keys(T), u = us.length === 1 ? us[0] : T['ลบ.ม.'] ? 'ลบ.ม.' : null; // one unit, else concrete only
+    var v = u ? T[u] : 0, vd = u ? sumBy(fl, poured)[u] : 0;
+    $('lVol').textContent = u ? (us.length > 1 ? 'คอนกรีตที่กรอง' : 'ปริมาณที่กรอง') + ' ทำแล้ว / ทั้งหมด (' + u + ')' : 'ปริมาณที่กรอง (หลายหน่วย เลือกหมวดย่อย)';
     $('kVol').textContent = v ? f2(vd) + ' / ' + f2(v) + ' (' + (100 * vd / v).toFixed(1) + '%)' : '-';
     $('bVol').style.width = (v ? 100 * vd / v : 0) + '%';
     $('noGeo').textContent = noGeo ? 'ในที่กรองมี ' + noGeo + ' ชิ้นที่ไม่มีรูปทรงในโมเดล (เลือกได้ด้วย "เลือกทั้งหมดที่กรอง")' : '';
@@ -270,14 +281,14 @@
     var t = $('tip'); if (!p) { t.style.display = 'none'; return; }
     var st = state(p), o = online[p.id], when = o ? o[1] : st === 2 ? excel[p.base] : '';
     t.innerHTML = '<b>' + esc(M.subs[p.s][1]) + '</b> · ' + esc(ZONES[p.z] || '-') + (p.bay ? ' · ช่อง ' + p.bay : '') + '<br>' + esc(p.t) +
-      (p.g === 0 ? '<br>คอนกรีต ทั้งหมด ' + f2(p.vol) + ' · เทแล้ว ' + f2(poured(p)) + ' · คงเหลือ ' + f2(Math.max(0, p.vol - poured(p))) + ' ลบ.ม.' : '') +
-      '<br>' + ['ยังไม่เริ่ม', 'เสร็จ ' + esc(when) + ' (รอดึงเข้า Excel)', 'เสร็จ ' + esc(when), 'เทบางส่วน ล่าสุด ' + esc(when)][st] + ' · ID ' + p.id;
+      '<br>ทั้งหมด ' + f2(p.vol) + ' · ทำแล้ว ' + f2(poured(p)) + ' · คงเหลือ ' + f2(Math.max(0, p.vol - poured(p))) + ' ' + esc(p.u) +
+      '<br>' + ['ยังไม่เริ่ม', 'เสร็จ ' + esc(when) + ' (รอดึงเข้า Excel)', 'เสร็จ ' + esc(when), 'ทำบางส่วน ล่าสุด ' + esc(when)][st] + ' · ID ' + p.id;
     t.style.display = 'block';
   }
   renderer.domElement.addEventListener('pointerdown', function (ev) { downAt = [ev.clientX, ev.clientY]; });
   renderer.domElement.addEventListener('pointerup', function (ev) {
     if (!downAt || Math.abs(ev.clientX - downAt[0]) + Math.abs(ev.clientY - downAt[1]) > 6) return;
-    var p = pick(ev); showTip(p); if (!p) return;
+    var p = pick(ev); showTip(p); if (!p) { if (F.z < 0) toast('เลือกโซนก่อน'); return; }
     if (sel[p.id]) { delete sel[p.id]; delete round[p.id]; } else sel[p.id] = 1;
     apply();
   });
@@ -304,15 +315,14 @@
     if (!$('date').value) return toast('ใส่วันที่ก่อน');
     ps.forEach(function (p) {
       if (undo) return items.push({ id: p.id });
-      if (p.g !== 0) { nDone++; return items.push({ id: p.id, vol: 0, done: true }); }
       var r = Math.round(thisRound(p) * 10000) / 10000, done = poured(p) + r >= p.vol - EPS;
-      if (r <= 0 && !done) return; // nothing poured on this piece this round
-      m3 += r; if (done) nDone++; else nPart++;
+      if (r <= 0 && !done) return; // nothing done on this piece this round
+      if (p.g === 0) m3 += r; if (done) nDone++; else nPart++;
       items.push({ id: p.id, vol: r, done: done });
     });
-    if (!items.length) return toast('ยังไม่มีปริมาณที่เทในรอบนี้');
+    if (!items.length) return toast('ยังไม่มีปริมาณที่ทำในรอบนี้');
     var q = undo ? 'ล้างสถานะ ' + items.length + ' ชิ้น (กลับเป็นยังไม่เริ่ม)' :
-      'บันทึกวันที่ ' + $('date').value + '\nเสร็จ ' + nDone + ' ชิ้น' + (nPart ? ', เทบางส่วน ' + nPart + ' ชิ้น' : '') + (m3 ? '\nคอนกรีตรอบนี้ ' + f2(m3) + ' ลบ.ม.' : '');
+      'บันทึกวันที่ ' + $('date').value + '\nเสร็จ ' + nDone + ' ชิ้น' + (nPart ? ', ทำบางส่วน ' + nPart + ' ชิ้น' : '') + (m3 ? '\nคอนกรีตรอบนี้ ' + f2(m3) + ' ลบ.ม.' : '');
     if (!confirm(q + ' ?')) return;
     $('doDone').disabled = $('doUndo').disabled = true; toast('กำลังส่ง...', 20000);
     fetch(EXEC + '?f=prog', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
