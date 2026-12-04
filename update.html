@@ -60,6 +60,7 @@
 <script src="g5_model.js"></script>
 <script src="g5_openings.js"></script>
 <script src="g5_extra.js"></script>
+<script src="g5_more.js"></script>
 <script src="g5_status.js"></script>
 <script src="g5_meta.js"></script>
 <script charset="utf-8" src="https://static.line-scdn.net/liff/edge/2/sdk.js"></script>
@@ -149,6 +150,7 @@
   G5_MODEL.elems.forEach(function (e) { if (e.g !== 'wall' && !splitBase[e.id] && e.v.length) addGeo(e.id, geo(e.v, e.i)); });
   Object.keys(M.split).forEach(function (id) { addGeo(id, segGeo(M.split[id])); });
   (window.G5_EXTRA ? G5_EXTRA.elems : []).forEach(function (e) { if (e.v.length) addGeo(e.id, geo(e.v, e.i)); });
+  (window.G5_MORE ? G5_MORE.elems : []).forEach(function (e) { if (e.v.length) addGeo(e.id, geo(e.v, e.i)); }); // pieces added by the Revit sync (sync/revit_mesh.cs)
   (window.G5_OPEN ? G5_OPEN.elems : []).forEach(function (e) { if (e.v.length) addGeo(e.sid, geo(e.v, e.i)); if (e.gv.length) addGeo(e.sid, geo(e.gv, e.gi)); });
   Object.keys(M.ids).forEach(piece); // pieces with no geometry (sanitary ware, ceilings ...) are still selectable by filter
 
