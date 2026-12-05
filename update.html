@@ -34,6 +34,8 @@
   .go { flex:1; border:0; border-radius:8px; padding:10px; font:inherit; font-weight:700; color:#fff; cursor:pointer; }
   .go.ok { background:var(--done); } .go.undo { background:#b54708; flex:0 0 34%; }
   .go:disabled { opacity:.4; cursor:default; }
+  .go.back { display:block; margin-top:6px; text-align:center; text-decoration:none; background:#1565c0; }
+  .go.back[hidden] { display:none; }
   #selInfo { font-weight:600; }
   #tip { position:fixed; right:10px; top:10px; max-width:320px; background:rgba(255,255,255,.96); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12px; display:none; z-index:6; box-shadow:0 4px 14px rgba(0,0,0,.08); }
   #legend { position:fixed; left:370px; bottom:10px; background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:8px; padding:5px 9px; font-size:12px; }
@@ -93,6 +95,7 @@
   <div id="selList"></div>
   <div class="row"><span>วันที่</span><input type="date" id="date"></div>
   <div class="row"><button class="go ok" id="doDone" disabled>✓ บันทึก</button><button class="go undo" id="doUndo" disabled>↺ ล้างสถานะ</button></div>
+  <a class="go back" id="back" hidden>← กลับไปหน้าแก้ไขข้อมูลส่งงาน</a>
 </div>
 <div id="legend"><span><i class="sw" style="background:#2e9d5b"></i>เสร็จ</span><span><i class="sw" style="background:#9ad7b0"></i>รอดึงเข้า Excel</span><span><i class="sw" style="background:#4f8fd6"></i>ทำบางส่วน</span><span><i class="sw" style="background:#cfd5de"></i>ยังไม่เริ่ม</span><span><i class="sw" style="background:#f59e0b"></i>เลือก</span></div>
 <div id="tip"></div>
@@ -333,6 +336,12 @@
         sel = {}; round = {}; showTip(null); apply(); toast('บันทึกแล้ว ' + j.n + ' ชิ้น');
       }).catch(function (e) { toast('ส่งไม่สำเร็จ: ' + e.message, 6000); apply(); });
   }
+  // opened from the daily-report edit form: a way back to it (only that LIFF app, so the link can't send people elsewhere)
+  (function () {
+    var p = new URLSearchParams(location.search), st = p.get('liff.state'), b = p.get('back');
+    if (!b && st) b = new URLSearchParams(st.replace(/^[^?]*\?/, '')).get('back');
+    if (b && b.indexOf('https://liff.line.me/2012992266-wNopA8nX?') === 0) { $('back').href = b; $('back').hidden = false; }
+  })();
   $('doDone').onclick = function () { send(false); };
   $('doUndo').onclick = function () { send(true); };
 
