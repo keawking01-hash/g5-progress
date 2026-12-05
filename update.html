@@ -37,6 +37,15 @@
   .go.back { display:block; margin-top:6px; text-align:center; text-decoration:none; background:#1565c0; }
   .go.back[hidden] { display:none; }
   #selInfo { font-weight:600; }
+  #logBox { position:fixed; left:0; top:0; bottom:0; width:360px; background:#fff; z-index:7; overflow-y:auto; padding:12px; border-right:1px solid var(--line); display:none; }
+  #logBox.on { display:block; }
+  .le { border-bottom:1px solid #eef0f3; padding:8px 0; font-size:13px; }
+  .le.void .t { text-decoration:line-through; color:var(--mute); }
+  .le .btn { padding:3px 8px; font-size:12px; margin:4px 4px 0 0; }
+  .le .x { color:#b54708; font-size:12px; }
+  .ppl label { display:flex; gap:6px; align-items:center; padding:3px 0; font-size:13px; }
+  #editBar { background:#fff4e5; border:1px solid #f5c27a; border-radius:8px; padding:6px 8px; font-size:12px; margin-bottom:6px; }
+  #editBar[hidden], #doUndo[hidden] { display:none; }
   #tip { position:fixed; right:10px; top:10px; max-width:320px; background:rgba(255,255,255,.96); border:1px solid var(--line); border-radius:8px; padding:8px 10px; font-size:12px; display:none; z-index:6; box-shadow:0 4px 14px rgba(0,0,0,.08); }
   #legend { position:fixed; left:370px; bottom:10px; background:rgba(255,255,255,.92); border:1px solid var(--line); border-radius:8px; padding:5px 9px; font-size:12px; }
   #legend span { display:inline-flex; align-items:center; gap:4px; margin-right:10px; }
@@ -55,6 +64,7 @@
     #legend { left:8px; top:8px; bottom:auto; }
     #toggle { display:block; position:absolute; right:10px; top:8px; }
     #tip { top:44px; left:8px; right:8px; max-width:none; }
+    #logBox { width:100%; top:auto; height:75vh; border-right:0; border-top:1px solid var(--line); border-radius:14px 14px 0 0; }
   }
 </style>
 <script src="three.min.js"></script>
@@ -85,16 +95,24 @@
   <div class="seg">
     <button class="btn" id="selAll">เลือกทั้งหมดที่กรอง</button><button class="btn" id="selNone">ล้างการเลือก</button>
     <button class="btn" id="fit">ซูมไปที่ที่กรอง</button><button class="btn" id="ghost">ซ่อน/แสดงส่วนอื่น</button>
+    <button class="btn" id="logBtn">ประวัติการบันทึก</button>
   </div>
   <p class="small" id="noGeo"></p>
   <p class="small">เสาแบ่งเป็นช่วงเท: เสาตอม่อ (ถึงใต้คานคอดิน) · จุดต่อเสา-คาน (เทพร้อมคาน) · เสาชั้น 1 (ถึงใต้คานชั้นถัดไป)<br>
     ทุกงานกรอกปริมาณที่ทำในรอบนี้ได้ (คอนกรีต ลบ.ม. งานอื่นตามหน่วยของงาน) ชิ้นที่ทำไม่ครบจะเป็นสีฟ้า และเสร็จเมื่อยอดรวมเท่าปริมาณทั้งหมด</p>
 </div>
+<div id="logBox">
+  <div style="display:flex;justify-content:space-between;align-items:center"><h1>ประวัติการบันทึก</h1><button class="btn" id="logClose">ปิด</button></div>
+  <div class="small" id="logMe"></div>
+  <div id="ppl"></div>
+  <div id="logList"><p class="small">กำลังโหลด...</p></div>
+</div>
 <div id="act">
+  <div id="editBar" hidden></div>
   <div id="selInfo">ยังไม่ได้เลือกชิ้นส่วน</div>
   <div id="selList"></div>
   <div class="row"><span>วันที่</span><input type="date" id="date"></div>
-  <div class="row"><button class="go ok" id="doDone" disabled>✓ บันทึก</button><button class="go undo" id="doUndo" disabled>↺ ล้างสถานะ</button></div>
+  <div class="row"><button class="go ok" id="doDone" disabled>✓ บันทึก</button><button class="go undo" id="doUndo" disabled hidden>↺ ล้างสถานะ</button></div>
   <a class="go back" id="back" hidden>← กลับไปหน้าแก้ไขข้อมูลส่งงาน</a>
 </div>
 <div id="legend"><span><i class="sw" style="background:#2e9d5b"></i>เสร็จ</span><span><i class="sw" style="background:#9ad7b0"></i>รอดึงเข้า Excel</span><span><i class="sw" style="background:#4f8fd6"></i>ทำบางส่วน</span><span><i class="sw" style="background:#cfd5de"></i>ยังไม่เริ่ม</span><span><i class="sw" style="background:#f59e0b"></i>เลือก</span></div>
@@ -211,6 +229,7 @@
 
   // ---------- selection list: every piece with its quantity (total / done / this round) in its own unit ----------
   function selPieces() { return Object.keys(sel).map(function (id) { return pieces[id]; }); }
+  function pouredNow(p) { return EDIT ? Math.max(0, poured(p) - (EDIT.orig[p.id] || 0)) : poured(p); } // editing: the save being replaced does not count
   function thisRound(p) { return Object.prototype.hasOwnProperty.call(round, p.id) ? round[p.id] : Math.max(0, p.vol - poured(p)); }
   function sumBy(ps, fn) { var o = {}; ps.forEach(function (p) { o[p.u] = (o[p.u] || 0) + fn(p); }); return o; }
   function drawSel() {
@@ -222,10 +241,10 @@
       h = '<table><tr><th>ชิ้นส่วน</th><th>ทั้งหมด</th><th>ทำแล้ว</th><th>รอบนี้</th></tr>';
       ps.forEach(function (p, i) {
         if (i < LIST_MAX) h += '<tr><td>' + esc(M.subs[p.s][1]) + (p.bay ? ' ช่อง ' + p.bay : '') + '<br><span class="small">' + esc(p.t) + '</span></td><td>' + f2(p.vol) + '<br><span class="small">' + esc(p.u) + '</span>' +
-          '</td><td>' + f2(poured(p)) + '</td><td><input type="number" min="0" step="0.01" inputmode="decimal" data-id="' + p.id + '" value="' + f2(thisRound(p)) + '"></td></tr>';
+          '</td><td>' + f2(pouredNow(p)) + '</td><td><input type="number" min="0" step="0.01" inputmode="decimal" data-id="' + p.id + '" value="' + f2(thisRound(p)) + '"></td></tr>';
       });
       if (k > LIST_MAX) h += '<tr><td colspan="4" class="small">แสดง ' + LIST_MAX + ' ชิ้นแรก ชิ้นที่เหลือใช้ปริมาณคงเหลือทั้งหมด</td></tr>';
-      var T = sumBy(ps, function (p) { return p.vol; }), P = sumBy(ps, poured);
+      var T = sumBy(ps, function (p) { return p.vol; }), P = sumBy(ps, pouredNow);
       Object.keys(T).forEach(function (u, j) {
         h += '<tr class="tot"><td>รวม (' + esc(u) + ')</td><td>' + f2(T[u]) + '</td><td>' + f2(P[u]) + '</td><td class="sumR" data-u="' + esc(u) + '"></td></tr>';
       });
@@ -310,6 +329,7 @@
     liff.init({ liffId: LIFF_ID }).then(function () {
       if (!liff.isLoggedIn()) return liff.login({ redirectUri: location.href });
       ready = true; var t = liff.getDecodedIDToken(); $('who').textContent = 'ผู้ยืนยัน: ' + (t && t.name || '');
+      loadLog(false);
     }).catch(function (e) { toast('เข้าสู่ระบบ LINE ไม่ได้: ' + e.message, 6000); });
   } else $('who').textContent = 'ดูอย่างเดียว (ยังไม่ได้เชื่อม LINE)';
   function send(undo) {
@@ -318,20 +338,24 @@
     if (!$('date').value) return toast('ใส่วันที่ก่อน');
     ps.forEach(function (p) {
       if (undo) return items.push({ id: p.id });
-      var r = Math.round(thisRound(p) * 10000) / 10000, done = poured(p) + r >= p.vol - EPS;
+      var base = pouredNow(p);
+      var r = Math.round(thisRound(p) * 10000) / 10000, done = base + r >= p.vol - EPS;
       if (r <= 0 && !done) return; // nothing done on this piece this round
       if (p.g === 0) m3 += r; if (done) nDone++; else nPart++;
       items.push({ id: p.id, vol: r, done: done });
     });
     if (!items.length) return toast('ยังไม่มีปริมาณที่ทำในรอบนี้');
-    var q = undo ? 'ล้างสถานะ ' + items.length + ' ชิ้น (กลับเป็นยังไม่เริ่ม)' :
+    var q = EDIT ? 'แก้รายการของ ' + EDIT.name + ' (รายการเดิมจะถูกยกเลิก)\n' : '';
+    q += undo ? 'ล้างสถานะ ' + items.length + ' ชิ้น (กลับเป็นยังไม่เริ่ม)' :
       'บันทึกวันที่ ' + $('date').value + '\nเสร็จ ' + nDone + ' ชิ้น' + (nPart ? ', ทำบางส่วน ' + nPart + ' ชิ้น' : '') + (m3 ? '\nคอนกรีตรอบนี้ ' + f2(m3) + ' ลบ.ม.' : '');
     if (!confirm(q + ' ?')) return;
     $('doDone').disabled = $('doUndo').disabled = true; toast('กำลังส่ง...', 20000);
     fetch(EXEC + '?f=prog', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ idToken: liff.getIDToken(), date: $('date').value, undo: undo, items: items }) })
+      body: JSON.stringify({ idToken: liff.getIDToken(), date: $('date').value, undo: undo, items: items, op: EDIT ? 'edit' : undefined, batch: EDIT ? EDIT.b : undefined }) })
       .then(function (r) { return r.json(); }).then(function (j) {
         if (!j.ok) { toast(j.error || 'ส่งไม่สำเร็จ', 6000); apply(); return; }
+        loadLog(false);
+        if (EDIT) { endEdit(); loadOnline(); toast('แก้รายการแล้ว'); return; }
         items.forEach(function (x) { var o = online[x.id]; online[x.id] = undo ? [0, $('date').value, 0] : [x.done ? 1 : 0, $('date').value, (o ? o[2] : 0) + x.vol]; });
         sel = {}; round = {}; showTip(null); apply(); toast('บันทึกแล้ว ' + j.n + ' ชิ้น');
       }).catch(function (e) { toast('ส่งไม่สำเร็จ: ' + e.message, 6000); apply(); });
@@ -342,6 +366,73 @@
     if (!b && st) b = new URLSearchParams(st.replace(/^[^?]*\?/, '')).get('back');
     if (b && b.indexOf('https://liff.line.me/2012992266-wNopA8nX?') === 0) { $('back').href = b; $('back').hidden = false; }
   })();
+  // ---------- save log: who saved what; owner and allowed people cancel or correct ----------
+  var ME = { editor: false, owner: false }, LOG = [], PEOPLE = [], EDIT = null; // EDIT: { b, name, orig: { id: vol } }
+  function progPost(body) {
+    body.idToken = liff.getIDToken();
+    return fetch(EXEC + '?f=prog', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
+  function loadLog(show) {
+    if (!ready) { if (show) toast('ต้องเปิดลิงก์นี้จาก LINE ก่อนจึงดูประวัติได้', 5000); return; }
+    progPost({ op: 'log' }).then(function (j) {
+      if (!j.ok) return toast(j.error || 'โหลดประวัติไม่ได้', 6000);
+      ME = j.me; LOG = j.log || []; PEOPLE = j.people || [];
+      $('doUndo').hidden = !ME.editor || !!EDIT;
+      if (show || $('logBox').classList.contains('on')) drawLog();
+    }).catch(function (e) { toast('โหลดประวัติไม่ได้: ' + e.message, 6000); });
+  }
+  function itemSum(items) {
+    var o = {}, nd = 0, np = 0;
+    items.forEach(function (x) { var p = pieces[x[0]], u = p ? p.u : ''; o[u] = (o[u] || 0) + x[1]; if (x[2]) nd++; else np++; });
+    var v = Object.keys(o).filter(function (u) { return o[u] > 0; }).map(function (u) { return f2(o[u]) + ' ' + esc(u); }).join(' · ');
+    return [nd ? 'เสร็จ ' + nd + ' ชิ้น' : '', np ? 'บางส่วน ' + np + ' ชิ้น' : '', v].filter(String).join(' · ');
+  }
+  function drawLog() {
+    $('logBox').classList.add('on');
+    $('logMe').textContent = ME.owner ? 'คุณเป็นเจ้าของระบบ: แก้ ยกเลิก และให้สิทธิ์ได้' : ME.editor ? 'คุณได้รับสิทธิ์แก้และยกเลิกรายการ' : 'ดูได้อย่างเดียว (แก้ได้เฉพาะเจ้าของระบบหรือคนที่ได้รับสิทธิ์)';
+    $('ppl').innerHTML = ME.owner && PEOPLE.length ? '<h2>สิทธิ์แก้ไขรายการ</h2><div class="ppl">' + PEOPLE.map(function (u, i) {
+      return '<label><input type="checkbox" data-p="' + i + '"' + (u.on ? ' checked' : '') + '> ' + esc(u.name || u.uid) + '</label>';
+    }).join('') + '</div><h2>รายการ</h2>' : '';
+    $('logList').innerHTML = LOG.length ? LOG.map(function (e, i) {
+      var v = !!e.voided, can = ME.editor && !v;
+      return '<div class="le' + (v ? ' void' : '') + '"><div class="t"><b>' + esc(e.time) + '</b> · ' + esc(e.name) + '<br>วันที่งาน ' + esc(e.date) + ' · ' +
+        (e.act === 'undo' ? 'ล้างสถานะ ' + e.items.length + ' ชิ้น' : itemSum(e.items)) + '</div>' +
+        (e.note ? '<div class="small">' + esc(e.note) + '</div>' : '') + (v ? '<div class="x">ยกเลิกโดย ' + esc(e.voided.by) + ' ' + esc(e.voided.at) + '</div>' : '') +
+        '<button class="btn" data-a="show" data-i="' + i + '">ดูในโมเดล</button>' +
+        (can && e.act === 'set' ? '<button class="btn" data-a="edit" data-i="' + i + '">แก้</button>' : '') +
+        (can ? '<button class="btn" data-a="void" data-i="' + i + '">ยกเลิกรายการนี้</button>' : '') + '</div>';
+    }).join('') : '<p class="small">ยังไม่มีการบันทึก</p>';
+  }
+  function pickEntry(e, vols) {
+    sel = {}; round = {};
+    e.items.forEach(function (x) { if (pieces[x[0]]) { sel[x[0]] = 1; if (vols) round[x[0]] = x[1]; } });
+  }
+  function endEdit() { EDIT = null; $('editBar').hidden = true; $('doDone').textContent = '✓ บันทึก'; $('doUndo').hidden = !ME.editor; sel = {}; round = {}; apply(); }
+  $('logBtn').onclick = function () { $('logBox').classList.add('on'); drawLog(); loadLog(true); };
+  $('logClose').onclick = function () { $('logBox').classList.remove('on'); };
+  $('ppl').onchange = function (ev) {
+    var u = PEOPLE[ev.target.dataset.p]; if (!u) return;
+    progPost({ op: 'grant', uid: u.uid, name: u.name, on: ev.target.checked }).then(function (j) {
+      if (!j.ok) { ev.target.checked = !ev.target.checked; return toast(j.error, 6000); }
+      u.on = ev.target.checked; toast((u.on ? 'ให้สิทธิ์แก้ ' : 'ถอนสิทธิ์แก้ ') + u.name);
+    });
+  };
+  $('logList').onclick = function (ev) {
+    var a = ev.target.dataset.a, e = LOG[ev.target.dataset.i]; if (!a || !e) return;
+    if (a === 'show') { if (EDIT) endEdit(); pickEntry(e, false); $('logBox').classList.remove('on'); apply(); toast('เลือก ' + Object.keys(sel).length + ' ชิ้นของรายการนี้'); return; }
+    if (a === 'void') {
+      if (!confirm('ยกเลิกรายการของ ' + e.name + ' เวลา ' + e.time + ' ?\nรายการจะยังอยู่ในประวัติ แต่ไม่ถูกนับ')) return;
+      progPost({ op: 'void', batch: e.b }).then(function (j) { if (!j.ok) return toast(j.error, 6000); toast('ยกเลิกรายการแล้ว'); loadOnline(); loadLog(true); });
+      return;
+    }
+    EDIT = { b: e.b, name: e.name, orig: {} }; // edit: the entry's pieces and amounts go into the selection; save replaces it
+    e.items.forEach(function (x) { EDIT.orig[x[0]] = x[1]; });
+    pickEntry(e, true); $('date').value = e.date;
+    $('editBar').innerHTML = 'กำลังแก้รายการของ ' + esc(e.name) + ' (' + esc(e.time) + ') ปรับปริมาณ/วันที่ แล้วกดบันทึกการแก้ <button class="btn" id="editCancel">ยกเลิกการแก้</button>';
+    $('editBar').hidden = false; $('doDone').textContent = '✓ บันทึกการแก้'; $('doUndo').hidden = true;
+    $('editCancel').onclick = endEdit;
+    $('logBox').classList.remove('on'); apply();
+  };
   $('doDone').onclick = function () { send(false); };
   $('doUndo').onclick = function () { send(true); };
 
