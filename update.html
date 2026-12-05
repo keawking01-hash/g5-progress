@@ -185,7 +185,7 @@
   }
   function poured(p) { var st = state(p); return st === 1 || st === 2 ? p.vol : st === 3 ? Math.min(online[p.id][2], p.vol) : 0; }
   function loadOnline() {
-    fetch(EXEC + '?f=prog').then(function (r) { return r.json(); }).then(function (j) { online = j || {}; apply(); })
+    fetch(EXEC + '?f=prog&all=1').then(function (r) { return r.json(); }).then(function (j) { online = j || {}; apply(); }) // with saves waiting for approval
       .catch(function () { toast('โหลดสถานะออนไลน์ไม่ได้ แสดงเฉพาะสถานะจาก Excel'); });
   }
 
@@ -349,15 +349,17 @@
     q += undo ? 'ล้างสถานะ ' + items.length + ' ชิ้น (กลับเป็นยังไม่เริ่ม)' :
       'บันทึกวันที่ ' + $('date').value + '\nเสร็จ ' + nDone + ' ชิ้น' + (nPart ? ', ทำบางส่วน ' + nPart + ' ชิ้น' : '') + (m3 ? '\nคอนกรีตรอบนี้ ' + f2(m3) + ' ลบ.ม.' : '');
     if (!confirm(q + ' ?')) return;
+    var names = {}; ps.forEach(function (p) { if (items.some(function (x) { return x.id === p.id; })) names[p.t] = 1; });
+    var nm = Object.keys(names), sum = (undo ? '' : q.split('\n').slice(EDIT ? 2 : 1).join(' · ') + '\n') + nm.slice(0, 4).join(', ') + (nm.length > 4 ? ' และอื่นๆ' : '');
     $('doDone').disabled = $('doUndo').disabled = true; toast('กำลังส่ง...', 20000);
     fetch(EXEC + '?f=prog', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ idToken: liff.getIDToken(), date: $('date').value, undo: undo, items: items, op: EDIT ? 'edit' : undefined, batch: EDIT ? EDIT.b : undefined }) })
+      body: JSON.stringify({ idToken: liff.getIDToken(), date: $('date').value, undo: undo, items: items, sum: sum, op: EDIT ? 'edit' : undefined, batch: EDIT ? EDIT.b : undefined }) })
       .then(function (r) { return r.json(); }).then(function (j) {
         if (!j.ok) { toast(j.error || 'ส่งไม่สำเร็จ', 6000); apply(); return; }
         loadLog(false);
-        if (EDIT) { endEdit(); loadOnline(); toast('แก้รายการแล้ว'); return; }
+        if (EDIT) { endEdit(); loadOnline(); toast(j.pending ? 'แก้รายการแล้ว รอเจ้าของระบบอนุมัติ' : 'แก้รายการแล้ว'); return; }
         items.forEach(function (x) { var o = online[x.id]; online[x.id] = undo ? [0, $('date').value, 0] : [x.done ? 1 : 0, $('date').value, (o ? o[2] : 0) + x.vol]; });
-        sel = {}; round = {}; showTip(null); apply(); toast('บันทึกแล้ว ' + j.n + ' ชิ้น');
+        sel = {}; round = {}; showTip(null); apply(); toast('บันทึกแล้ว ' + j.n + ' ชิ้น' + (j.pending ? ' รอเจ้าของระบบอนุมัติ' : ''), j.pending ? 5000 : undefined);
       }).catch(function (e) { toast('ส่งไม่สำเร็จ: ' + e.message, 6000); apply(); });
   }
   // opened from the daily-report edit form: a way back to it (only that LIFF app, so the link can't send people elsewhere)
@@ -367,7 +369,10 @@
     if (b && b.indexOf('https://liff.line.me/2012992266-wNopA8nX?') === 0) { $('back').href = b; $('back').hidden = false; }
   })();
   // ---------- save log: who saved what; owner and allowed people cancel or correct ----------
-  var ME = { editor: false, owner: false }, LOG = [], PEOPLE = [], EDIT = null; // EDIT: { b, name, orig: { id: vol } }
+  var ME = { editor: false, owner: false }, LOG = [], PEOPLE = [], EDIT = null, OPEN_B = (function () {
+    var p = new URLSearchParams(location.search), st = p.get('liff.state');
+    return p.get('b') || (st ? new URLSearchParams(st.replace(/^[^?]*\?/, '')).get('b') : '') || '';
+  })(); // EDIT: { b, name, orig: { id: vol } }
   function progPost(body) {
     body.idToken = liff.getIDToken();
     return fetch(EXEC + '?f=prog', { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
@@ -377,6 +382,7 @@
     progPost({ op: 'log' }).then(function (j) {
       if (!j.ok) return toast(j.error || 'โหลดประวัติไม่ได้', 6000);
       ME = j.me; LOG = j.log || []; PEOPLE = j.people || [];
+      if (OPEN_B) { var k = LOG.map(function (x) { return x.b; }).indexOf(OPEN_B); OPEN_B = ''; if (k >= 0 && ME.editor && LOG[k].act === 'set' && !LOG[k].voided) return startEdit(LOG[k]); if (k >= 0) show = true; }
       $('doUndo').hidden = !ME.editor || !!EDIT;
       if (show || $('logBox').classList.contains('on')) drawLog();
     }).catch(function (e) { toast('โหลดประวัติไม่ได้: ' + e.message, 6000); });
@@ -397,8 +403,9 @@
       var v = !!e.voided, can = ME.editor && !v;
       return '<div class="le' + (v ? ' void' : '') + '"><div class="t"><b>' + esc(e.time) + '</b> · ' + esc(e.name) + '<br>วันที่งาน ' + esc(e.date) + ' · ' +
         (e.act === 'undo' ? 'ล้างสถานะ ' + e.items.length + ' ชิ้น' : itemSum(e.items)) + '</div>' +
-        (e.note ? '<div class="small">' + esc(e.note) + '</div>' : '') + (v ? '<div class="x">ยกเลิกโดย ' + esc(e.voided.by) + ' ' + esc(e.voided.at) + '</div>' : '') +
+        (e.note ? '<div class="small">' + esc(e.note) + '</div>' : '') + (!v && !e.ok ? '<div class="x" style="color:#b26a00">รออนุมัติ (ยังไม่นับ)</div>' : '') + (v ? '<div class="x">ยกเลิกโดย ' + esc(e.voided.by) + ' ' + esc(e.voided.at) + '</div>' : '') +
         '<button class="btn" data-a="show" data-i="' + i + '">ดูในโมเดล</button>' +
+        (ME.owner && !v && !e.ok ? '<button class="btn" data-a="ok" data-i="' + i + '">อนุมัติ</button>' : '') +
         (can && e.act === 'set' ? '<button class="btn" data-a="edit" data-i="' + i + '">แก้</button>' : '') +
         (can ? '<button class="btn" data-a="void" data-i="' + i + '">ยกเลิกรายการนี้</button>' : '') + '</div>';
     }).join('') : '<p class="small">ยังไม่มีการบันทึก</p>';
@@ -420,11 +427,18 @@
   $('logList').onclick = function (ev) {
     var a = ev.target.dataset.a, e = LOG[ev.target.dataset.i]; if (!a || !e) return;
     if (a === 'show') { if (EDIT) endEdit(); pickEntry(e, false); $('logBox').classList.remove('on'); apply(); toast('เลือก ' + Object.keys(sel).length + ' ชิ้นของรายการนี้'); return; }
+    if (a === 'ok') {
+      progPost({ op: 'ok', batch: e.b }).then(function (j) { if (!j.ok) return toast(j.error, 6000); toast('อนุมัติแล้ว'); loadOnline(); loadLog(true); });
+      return;
+    }
     if (a === 'void') {
       if (!confirm('ยกเลิกรายการของ ' + e.name + ' เวลา ' + e.time + ' ?\nรายการจะยังอยู่ในประวัติ แต่ไม่ถูกนับ')) return;
       progPost({ op: 'void', batch: e.b }).then(function (j) { if (!j.ok) return toast(j.error, 6000); toast('ยกเลิกรายการแล้ว'); loadOnline(); loadLog(true); });
       return;
     }
+    startEdit(e);
+  };
+  function startEdit(e) {
     EDIT = { b: e.b, name: e.name, orig: {} }; // edit: the entry's pieces and amounts go into the selection; save replaces it
     e.items.forEach(function (x) { EDIT.orig[x[0]] = x[1]; });
     pickEntry(e, true); $('date').value = e.date;
@@ -432,7 +446,7 @@
     $('editBar').hidden = false; $('doDone').textContent = '✓ บันทึกการแก้'; $('doUndo').hidden = true;
     $('editCancel').onclick = endEdit;
     $('logBox').classList.remove('on'); apply();
-  };
+  }
   $('doDone').onclick = function () { send(false); };
   $('doUndo').onclick = function () { send(true); };
 
