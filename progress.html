@@ -60,13 +60,31 @@
   .filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
   .note { color:var(--mute); font-size:12px; margin:8px 0 0; }
   #err { display:none; padding:40px; text-align:center; font-size:15px; }
+  .kpi.click { cursor:pointer; } .kpi.click:hover { border-color:var(--accent); box-shadow:0 0 0 2px rgba(11,107,203,.12); }
+  .kpi .more { color:var(--accent); font-size:12px; margin-top:4px; }
+  #dlg { position:fixed; inset:0; background:rgba(16,24,40,.45); z-index:20; display:none; align-items:flex-start; justify-content:center; padding:4vh 12px; }
+  #dlg.on { display:flex; }
+  #dlg .box { background:#fff; border-radius:12px; width:min(1100px,100%); max-height:92vh; display:flex; flex-direction:column; box-shadow:0 12px 40px rgba(0,0,0,.25); }
+  #dlg .hd { display:flex; align-items:center; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line); }
+  #dlg .hd h3 { margin:0; font-size:15px; flex:1; }
+  #dlg .bd { overflow:auto; padding:10px 16px 16px; }
+  .wkh { margin:14px 0 4px; padding:8px 10px; background:#eef2fa; border-radius:6px; font-weight:700; cursor:pointer; display:flex; gap:10px; flex-wrap:wrap; }
+  .wkh span { font-weight:400; color:var(--mute); }
+  .wkh::before { content:"▾"; color:var(--mute); } .wkh.closed::before { content:"▸"; }
+  .wkh.closed + table { display:none; }
+  tr.grp td { cursor:pointer; } tr.grp td:first-child::before { content:"▸ "; color:var(--mute); } tr.grp.open td:first-child::before { content:"▾ "; }
+  tr.pc td { background:#fafbfc; color:#475467; font-size:12px; } tr.pc td:first-child { padding-left:26px; }
+  .boq { font-size:12px; color:#475467; } .boq b { color:var(--ink); font-weight:600; }
 </style>
 <script src="g5_progress.js"></script>
+<script src="g5_status.js"></script>
+<script src="g5_boq.js"></script>
 </head>
 <body>
 <header>
   <div><h1>ประตูตรวจสอบ 5 – ความก้าวหน้าและแผนงาน</h1><div class="sub">Check Gate No.5 · ถ่วงน้ำหนักตามมูลค่า BOQ · <span id="upd"></span></div></div>
   <div class="sp"></div>
+  <button class="btn" id="logBtn">ประวัติงานที่เสร็จ (log)</button>
   <a class="btn" id="to3d" href="./">← ภาพ 3D</a>
 </header>
 <div id="err">ยังไม่มีข้อมูลความก้าวหน้า (g5_progress.js) – กด Publish online จากไฟล์ G5 Project Progress ใน Excel</div>
@@ -74,7 +92,7 @@
   <section class="kpis">
     <div class="card kpi"><div class="lab">ความก้าวหน้ารวมปัจจุบัน</div><div class="big" id="kNow"></div><div class="val" id="kNowV"></div></div>
     <div class="card kpi"><div class="lab">ความก้าวหน้าสัปดาห์ที่แล้ว <span id="kLastD"></span></div><div class="big" id="kLast"></div><div class="val" id="kLastV"></div></div>
-    <div class="card kpi"><div class="lab">เพิ่มขึ้นในสัปดาห์นี้</div><div class="big" id="kDelta"></div><div class="val" id="kDeltaV"></div></div>
+    <div class="card kpi click" id="kDeltaCard" role="button" tabindex="0" title="ดูว่าสัปดาห์นี้ทำอะไรเสร็จ"><div class="lab">เพิ่มขึ้นในสัปดาห์นี้</div><div class="big" id="kDelta"></div><div class="val" id="kDeltaV"></div><div class="more">ดูรายการที่เสร็จ ▸</div></div>
     <div class="card kpi"><div class="lab">แผนสะสม ณ สิ้นสัปดาห์นี้ <span id="kPlanD"></span></div><div class="big" id="kPlan"></div><div class="val" id="kVar"></div></div>
   </section>
 
@@ -101,6 +119,7 @@
     <p class="note">หมวด S = งานโครงสร้างที่เหลือ (ร่าง รอยืนยันวันที่) · ที่มา: G5_Architectural_Construction_Plan_2.xlsx + ชีต PLAN ในไฟล์ Excel</p>
   </section>
 </main>
+<div id="dlg"><div class="box"><div class="hd"><h3 id="dlgT"></h3><button class="btn" id="dlgX">ปิด ✕</button></div><div class="bd" id="dlgB"></div></div></div>
 <script>
 (function () {
   var TYPE = { 'SUM': '#1f3864', 'Structure': '#ed7d31', 'Architecture': '#4472c4', 'MEP': '#70ad47', 'Procurement': '#e0a800', 'Submittal': '#9dc3e6', 'Wait/Cure': '#bfbfbf', 'Milestone': '#c00000', 'Holiday': '#a6a6a6' };
@@ -219,6 +238,67 @@
     el('gantt').innerHTML = h + '</tbody>';
   }
 
+  // ---------- done log: Excel ✓ pieces (g5_status.js: Revit ID -> done date dd/mm/yyyy) + BOQ line and value (g5_boq.js) ----------
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var num = function (v, d) { return v.toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d }); };
+  function doneItems() {
+    var B = window.G5_BOQ, S = window.G5_STATUS, out = [];
+    if (!B || !S) return out;
+    Object.keys(S.done).forEach(function (id) {
+      var r = B.ids[id], d = S.done[id];
+      if (!r) return;
+      var iso = d ? d.split('/').reverse().join('-') : '';
+      out.push({ id: id, d: iso, zone: B.str[r[0]], cat: B.str[r[1]], type: B.str[r[2]], pos: B.str[r[3]], q: r[4], unit: B.units[r[5]] || '',
+                 rb: (r[6] || 0) + (r[7] || 0) + (r[8] || 0), lines: r[9], v: r[9].reduce(function (a, x) { return a + x[1]; }, 0) });
+    });
+    return out;
+  }
+  function weekEnd(iso) { var t = D(iso); t.setDate(t.getDate() + (6 - t.getDay())); return t; } // cut-off Saturday
+  function showLog(afterIso, title) {
+    var B = window.G5_BOQ, items = doneItems().filter(function (x) { return !afterIso || x.d > afterIso; }), wk = {};
+    items.forEach(function (x) { var e = x.d && weekEnd(x.d), k = e ? e.getFullYear() + '-' + ('0' + (e.getMonth() + 1)).slice(-2) + '-' + ('0' + e.getDate()).slice(-2) : ''; (wk[k] = wk[k] || []).push(x); });
+    var keys = Object.keys(wk).sort().reverse(), h = '';
+    if (!window.G5_BOQ) h = '<p class="note">ไม่พบไฟล์ g5_boq.js</p>';
+    else if (!keys.length) h = '<p class="note">ยังไม่มีรายการที่เสร็จในช่วงนี้</p>';
+    var tv = items.reduce(function (a, x) { return a + x.v; }, 0);
+    if (keys.length) h += '<p class="note">' + items.length + ' ชิ้น · มูลค่าตาม BOQ ' + baht(tv) + ' บาท · คลิกหัวสัปดาห์เพื่อย่อ/ขยาย · คลิกแถวโครงสร้างเพื่อดูชิ้นส่วน · วันที่ = วันที่เสร็จที่บันทึกใน Excel/LINE</p>';
+    keys.forEach(function (k, wi) {
+      var list = wk[k], g = {}, v = 0;
+      list.forEach(function (x) { var gk = x.zone + '|' + x.cat; (g[gk] = g[gk] || []).push(x); v += x.v; });
+      var lab = k ? 'สัปดาห์ตัดรอบ ' + dshort(D(k)) + ' ' + (D(k).getFullYear() + 543) : 'ไม่ระบุวันที่ (เสร็จก่อนเริ่มบันทึกรายวัน ตามรายงาน 17 พ.ย.)';
+      h += '<div class="wkh' + (wi > 0 && !afterIso ? ' closed' : '') + '">' + lab + ' <span>' + list.length + ' ชิ้น · ' + baht(v) + ' บาท</span></div>';
+      h += '<table><tr><th>โครงสร้าง</th><th class="n">ชิ้น</th><th class="n">ปริมาณ</th><th class="n">เหล็ก (กก.)</th><th>หมวด BOQ</th><th class="n">มูลค่า (บาท)</th></tr>';
+      Object.keys(g).sort().forEach(function (gk, gi) {
+        var a = g[gk], q = 0, rb = 0, gv = 0, ln = {};
+        a.forEach(function (x) { q += x.q; rb += x.rb; gv += x.v; x.lines.forEach(function (l) { ln[l[0]] = 1; }); });
+        var boq = Object.keys(ln).map(function (i) { var L = B.lines[i]; return '<div><b>' + esc(L[0]) + '</b> ' + esc(L[1]) + '</div>'; }).join('') || '–';
+        var rid = 'g' + wi + '_' + gi;
+        h += '<tr class="grp" data-g="' + rid + '"><td>' + esc(a[0].zone) + ' · <b>' + esc(a[0].cat) + '</b></td><td class="n">' + a.length + '</td><td class="n">' + num(q, 2) + ' ' + esc(a[0].unit) +
+             '</td><td class="n">' + (rb ? num(rb, 0) : '–') + '</td><td class="boq">' + boq + '</td><td class="n">' + baht(gv) + '</td></tr>';
+        a.sort(function (x, y) { return (x.d > y.d) - (x.d < y.d) || (x.pos > y.pos) - (x.pos < y.pos); }).forEach(function (x) {
+          h += '<tr class="pc" data-p="' + rid + '" style="display:none"><td>' + esc(x.type) + (x.pos ? ' · ' + esc(x.pos) : '') + ' <span style="color:#98a2b3">#' + x.id + '</span></td><td class="n">' +
+               (x.d ? dshort(D(x.d)) : '–') + '</td><td class="n">' + num(x.q, 3) + ' ' + esc(x.unit) + '</td><td class="n">' + (x.rb ? num(x.rb, 1) : '') + '</td><td></td><td class="n">' + baht(x.v) + '</td></tr>';
+        });
+      });
+      h += '</table>';
+    });
+    el('dlgT').textContent = title; el('dlgB').innerHTML = h; el('dlg').classList.add('on');
+  }
+  el('dlgB').addEventListener('click', function (e) {
+    var w = e.target.closest('.wkh'); if (w) { w.classList.toggle('closed'); return; }
+    var tr = e.target.closest('tr.grp'); if (!tr) return;
+    var open = tr.classList.toggle('open');
+    el('dlgB').querySelectorAll('tr[data-p="' + tr.dataset.g + '"]').forEach(function (r) { r.style.display = open ? '' : 'none'; });
+  });
+  var closeDlg = function () { el('dlg').classList.remove('on'); };
+  el('dlgX').onclick = closeDlg;
+  el('dlg').addEventListener('click', function (e) { if (e.target === el('dlg')) closeDlg(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDlg(); });
+  var openWeek = function () { var P = window.G5_PROGRESS; showLog(P.lastWeek, 'งานที่เสร็จหลังรอบ ' + dshort(D(P.lastWeek)) + ' (เพิ่มขึ้นในสัปดาห์นี้)'); };
+  el('kDeltaCard').onclick = openWeek;
+  el('kDeltaCard').onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openWeek(); } };
+  el('logBtn').onclick = function () { showLog('', 'ประวัติงานที่เสร็จ (log) – ย้อนหลังทุกสัปดาห์'); };
+
   el('gantt').addEventListener('click', function (e) { var tr = e.target.closest('tr.sum'); if (!tr) return; closed[tr.dataset.w] = !closed[tr.dataset.w]; gantt(window.G5_PROGRESS); });
   el('tf').addEventListener('click', function (e) { var b = e.target.closest('button'); if (!b) return; typeOff[b.dataset.t] = !typeOff[b.dataset.t]; gantt(window.G5_PROGRESS); });
   document.querySelectorAll('[data-cf]').forEach(function (b) { b.onclick = function () { cfMode = b.dataset.cf; document.querySelectorAll('[data-cf]').forEach(function (x) { x.classList.toggle('on', x === b); }); cash(window.G5_PROGRESS); }; });
@@ -227,6 +307,7 @@
   setInterval(function () {
     var sc = document.createElement('script'); sc.src = 'g5_progress.js?t=' + Date.now();
     sc.onload = function () { render(); sc.remove(); }; document.head.appendChild(sc);
+    var ss = document.createElement('script'); ss.src = 'g5_status.js?t=' + Date.now(); ss.onload = function () { ss.remove(); }; document.head.appendChild(ss);
   }, 30000);
 })();
 </script>
