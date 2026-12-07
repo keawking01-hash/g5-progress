@@ -58,6 +58,11 @@
   .gantt tr.sum .bar { top:9px; bottom:9px; }
   .gantt .ms { position:absolute; top:6px; left:50%; width:11px; height:11px; transform:translateX(-50%) rotate(45deg); }
   .filters { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:10px; }
+  .ph-day { margin:10px 0 4px; font-weight:600; } .ph-day small { color:var(--mute); font-weight:400; }
+  .ph-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(170px,1fr)); gap:8px; }
+  .ph-grid a { display:block; text-decoration:none; color:inherit; border:1px solid var(--line); border-radius:8px; overflow:hidden; background:#f8f9fb; }
+  .ph-grid img { width:100%; aspect-ratio:4/3; object-fit:cover; display:block; } .ph-grid span { display:block; font-size:11px; padding:4px 6px; color:var(--mute); }
+  .ph-more { margin-top:8px; }
   .note { color:var(--mute); font-size:12px; margin:8px 0 0; }
   #err { display:none; padding:40px; text-align:center; font-size:15px; }
   .kpi.click { cursor:pointer; } .kpi.click:hover { border-color:var(--accent); box-shadow:0 0 0 2px rgba(11,107,203,.12); }
@@ -79,6 +84,7 @@
 <script src="g5_progress.js"></script>
 <script src="g5_status.js"></script>
 <script src="g5_boq.js"></script>
+<script src="g5_photos.js?v=1" onerror="window.G5_PHOTOS=[]"></script>
 </head>
 <body>
 <header>
@@ -100,6 +106,11 @@
     <h2>ความก้าวหน้าตามกลุ่มงาน</h2>
     <div class="tscroll"><table id="grp"></table></div>
     <div class="legend"><span><i class="sw" style="background:#9bd3b0"></i>สัปดาห์ที่แล้ว</span><span><i class="sw" style="background:var(--done)"></i>ปัจจุบัน</span><span><i class="sw" style="background:var(--plan);width:3px"></i>แผนสัปดาห์นี้</span></div>
+  </section>
+
+  <section class="card" id="phCard">
+    <h2>ภาพหน้างาน <small>เฉพาะรูปในรายงานประจำวันที่อนุมัติแล้ว (PDF อนุมัติจาก LINE OA) · คลิกรูปเพื่อดูภาพใหญ่</small></h2>
+    <div id="ph"></div>
   </section>
 
   <section class="two">
@@ -160,7 +171,7 @@
     });
     h += '<tr class="tot"><td>รวม</td><td class="n">' + baht(k.total) + '</td><td class="n">' + pct(k.lastPct) + '</td><td class="n">' + pct(k.nowPct) + '</td><td class="n">' + (delta >= 0 ? '+' : '') + pct(delta) + '</td><td class="n">' + pct(k.planPct) + '</td><td></td><td class="n">' + baht(k.now) + '</td></tr>';
     el('grp').innerHTML = h;
-    scurve(P); cash(P); gantt(P);
+    scurve(P); cash(P); gantt(P); photos();
   }
 
   function scurve(P) {
@@ -252,6 +263,21 @@
                  rb: (r[6] || 0) + (r[7] || 0) + (r[8] || 0), lines: r[9], v: r[9].reduce(function (a, x) { return a + x[1]; }, 0) });
     });
     return out;
+  }
+
+  // approved site photos (synced from the LINE bot by .github/workflows/g5-photos.yml)
+  var phAll = false;
+  function photos() {
+    var A = window.G5_PHOTOS || [], KIND = { machine: 'เครื่องจักร', worker: 'คนงาน' };
+    if (!A.length) { el('ph').innerHTML = '<p class="note">ยังไม่มีรูปจากรายงานที่อนุมัติ – รูปจะขึ้นเองหลังอนุมัติรายงานประจำวันใน LINE (ภายในประมาณ 30 นาที)</p>'; return; }
+    var g = {}; A.forEach(function (p) { (g[p[0]] = g[p[0]] || []).push(p); });
+    var days = Object.keys(g).sort().reverse(), show = phAll ? days : days.slice(0, 3);
+    el('ph').innerHTML = show.map(function (d) { var a = g[d];
+      return '<div class="ph-day">' + dshort(D(d)) + ' ' + (D(d).getFullYear() + 543) + ' <small>' + a.length + ' รูป</small></div><div class="ph-grid">' +
+        a.map(function (p) { var cap = [p[2], KIND[p[1]] || p[1], p[3], p[4]].filter(Boolean).map(esc).join(' · ');
+          return '<a href="' + p[5] + '.jpg" target="_blank" rel="noopener"><img loading="lazy" src="' + p[5] + '_t.jpg" alt="' + esc(p[4]) + '"><span>' + cap + '</span></a>'; }).join('') + '</div>'; }).join('') +
+      (days.length > 3 ? '<button class="btn ph-more" id="phMore">' + (phAll ? 'แสดงเฉพาะ 3 วันล่าสุด' : 'แสดงทุกวัน (' + days.length + ' วัน)') + '</button>' : '');
+    var b = el('phMore'); if (b) b.onclick = function () { phAll = !phAll; photos(); };
   }
   function weekEnd(iso) { var t = D(iso); t.setDate(t.getDate() + (6 - t.getDay())); return t; } // cut-off Saturday
   function showLog(afterIso, title) {

@@ -1,0 +1,24 @@
+name: G5 approved photos
+on:
+  schedule: [{ cron: '15,45 * * * *' }]
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/g5-photos.yml', 'tools/sync_photos.py']
+permissions: { contents: write }
+concurrency: { group: g5-photos, cancel-in-progress: false }
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow
+      - run: python tools/sync_photos.py
+        env: { BOT_URL: 'https://script.google.com/macros/s/AKfycbxK6iPF0Zu040b7DzC9ZdmTgmilWA9uvXeviddAJfY9S5VsfNaGMlx8-ca_fUHaq7C9/exec' }  # public read-only endpoints (approved photos only)
+      - run: |
+          git config user.name "g5-photos-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A photos g5_photos.js
+          git diff --cached --quiet || (git commit -m "Approved photos sync" && git pull --rebase && git push)
