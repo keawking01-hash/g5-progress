@@ -1,0 +1,1 @@
+window.G5_PHOTOS=[];
