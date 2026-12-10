@@ -213,6 +213,8 @@
 
   function gantt(P) {
     var plan = P.plan, t0 = Infinity, t1 = -Infinity;
+    // type may carry the contractor, e.g. "MEP (Sirimonkol)": colour/filter by the type, show the contractor after the name
+    plan.forEach(function (a) { var m = /^(\S+)\s*\((.+)\)$/.exec(a.type || ''); if (m) { a.type = m[1]; a.name += ' (' + m[2] + ')'; } });
     plan.forEach(function (a) { if (a.start) t0 = Math.min(t0, D(a.start).getTime()); if (a.finish) t1 = Math.max(t1, D(a.finish).getTime()); });
     var s0 = new Date(t0); s0.setDate(s0.getDate() - s0.getDay()); // back to Sunday: weeks run Sun-Sat (cut-off Saturday)
     var weeks = []; for (var t = s0.getTime(); t <= t1; t += 7 * 864e5) weeks.push(t);
